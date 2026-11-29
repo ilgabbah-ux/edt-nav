@@ -285,6 +285,14 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
 .share{width:100%;min-height:56px;margin-top:10px;border-radius:14px;font-family:var(--display);font-weight:800;font-size:18px;text-transform:uppercase;background:var(--green);color:#111}
 .share.on{background:var(--panel2);color:var(--fg);border:2px solid var(--line)}
 .hint{font-size:13px;color:var(--muted);margin:6px 2px 0}
+.plan{background:var(--panel2);border:2px solid var(--yellow);border-radius:14px;padding:12px;margin-top:8px}
+.plan .pt{font-family:var(--display);font-weight:800;font-size:19px;line-height:1.15}
+.plan .pw{color:var(--yellow);font-weight:800;margin-top:2px}
+.plan .pm{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.35;overflow-wrap:anywhere}
+.plan .pb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.plan .pb button{min-height:48px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:15px}
+.plan .pb button.yes{background:var(--green);color:#111;border-color:var(--green)}
+.plan .pb button.no{background:var(--red);color:#fff;border-color:var(--red)}
 
 /* ---------- telefono in orizzontale: dati in colonna a sinistra, pulsanti a destra, mappa in mezzo ---------- */
 @media (orientation:landscape) and (max-height:540px){
@@ -458,6 +466,10 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   </div>
   <input type="file" id="fileIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden>
   <div class="shtab" data-t="gruppo" hidden>
+  <h3 style="margin-top:0">Giri programmati</h3>
+  <div id="planList"></div>
+  <button class="wide-btn go" id="planNew" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M12 13v5M9.5 15.5h5"/></svg> Programma un giro</button>
+  <h3>Io nel gruppo</h3>
   <div class="form">
     <label>Nome<input id="fName" maxlength="20" placeholder="Ilgabbah" autocomplete="nickname"></label>
     <label>Numero<input id="fNo" maxlength="4" inputmode="numeric" placeholder="69"></label>
@@ -570,10 +582,27 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <p class="hint" id="archInfo"></p>
   <div class="list" id="archList"></div>
 </section>
+<section class="sheet edit" id="planSheet" aria-label="Giro programmato">
+  <div class="sheet-h"><h2 id="pfTitle">Programma un <em>giro</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+  <div class="form">
+    <label class="wide">Nome del giro<input id="pfName" maxlength="50" placeholder="Giro easy delle colline"></label>
+    <label style="grid-column:1/-1;display:grid;grid-template-columns:1fr 124px;gap:8px;text-transform:none;letter-spacing:0"><span style="display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase">Giorno<input id="pfDay" type="date"></span><span style="display:flex;flex-direction:column;gap:4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase">Ora<input id="pfTime" type="time" value="08:30"></span></label>
+  </div>
+  <h3>Ritrovo</h3>
+  <div class="item" id="pfRv" style="grid-template-columns:12px 1fr"><div class="sw" style="background:var(--yellow)"></div><div class="empty" style="padding:0">Nessuno: scegline uno qui sotto</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="wide-btn" id="pfPick">🔍 Cerca o tocca la mappa</button><button class="wide-btn" id="pfHere">📍 Dove sono adesso</button></div>
+  <h3>Traccia del giro</h3>
+  <div class="form"><label class="wide">Arriva da sola a tutti<select id="pfTrk"></select></label></div>
+  <div class="form" style="margin-top:8px"><label class="wide">Nota (facoltativa)<input id="pfNote" maxlength="300" placeholder="Pieno prima di partire, pranzo al rifugio…"></label></div>
+  <button class="wide-btn go" id="pfSave">📅 Salva e manda al gruppo</button>
+  <button class="wide-btn" id="pfDel" hidden style="border-color:var(--red);color:#ff8a80">🗑 Togli il giro</button>
+  <p class="hint">Chiunque nel gruppo vede il giro, può dire se c'è e metterlo nel calendario. La mattina del giro il ritrovo e la traccia si attivano da soli.</p>
+</section>
 <section class="sheet" id="rideSheet" aria-label="Riepilogo del giro">
   <div class="sheet-h"><h2>Il tuo <em>giro</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
   <img id="rideImg" alt="Riepilogo del giro" style="width:100%;border-radius:12px;border:2px solid var(--line)">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="wide-btn go" id="rideShare" style="margin:0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg> Condividi</button><button class="wide-btn" id="rideSave" style="margin:0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5zM8 3v5h8M8 21v-7h8v7"/></svg> Salva immagine</button></div>
+  <button class="wide-btn" id="rideGpx" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c4 0 3-6 8-6s4-6 8-6M12 3v8M9 8l3 3 3-3"/></svg> GPX per Strava / Relive</button>
   <button class="wide-btn" id="rideBug" style="margin-top:10px">🐞 Qualcosa non ha funzionato nel giro? Dimmelo</button>
 </section>
 <section class="sheet" id="rankSheet" aria-label="Classifica">
@@ -628,6 +657,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <div class="seg" id="rMode" style="width:100%;display:grid;grid-template-columns:1fr 1fr"><button data-v="fast" style="min-height:52px">⚡ Veloce asfalto</button><button data-v="off" style="min-height:52px">🟢 Off facile</button><button data-v="offm" style="min-height:52px">🟠 Off medio</button><button data-v="offh" style="min-height:52px">🔴 Off hard</button></div>
   <p class="hint" id="rModeHint"></p>
   <button class="wide-btn go" id="rGo">Calcola percorso</button>
+  <button class="wide-btn go" id="rPlan" hidden>📅 Usa questo posto come ritrovo del giro</button>
   <button class="wide-btn" id="rRally" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h12l-3 4 3 4H5"/></svg> Metti qui il ritrovo del gruppo</button>
   <p class="hint" id="rInfo"></p>
 </section>
@@ -651,7 +681,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v74';
+const APPV='edt-nav-app-v75';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -682,6 +712,11 @@ const store={get(k,d){if(HEAVY.has(k)&&idbOk){const v=mem.get(k);return v==null?
   set(k,v){
     if(HEAVY.has(k)&&idbOk){mem.set(k,v);dirty.add(k);if(document.visibilityState!=='visible')idbFlush();else if(!flushT)flushT=setTimeout(idbFlush,1000);return true}
     try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('Memoria piena: esporta e cancella qualche giro');return false}}};
+// giri programmati (dichiarati qui perché gli avvisi li leggono già all'avvio)
+let plans=store.get('edt_plans',[]),planDraft=null,planPick=0,planAt=0,planBusy=false;
+const planDone=store.get('edt_plan_done',{});   // cosa ho già fatto da solo per ogni giro (traccia attivata ecc.)
+const DOW=['dom','lun','mar','mer','gio','ven','sab'],MON=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const p2=n=>String(n).padStart(2,'0');
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')idbFlush()});
 window.addEventListener('pagehide',()=>idbFlush());
 let tT;function toast(t,ms=2200){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
@@ -806,9 +841,14 @@ function parseGPX(txt,fallback){
     return {name:((el.querySelector(':scope > name')||{}).textContent||'').trim(),pts:q}}).filter(t=>t.pts.length>1);
   return {name:name.trim(),pts,wpts,parts};
 }
+// GPX: punti con ora e quota, waypoint della traccia, foto del giro come punti, soste lunghe (oltre 5 min) come tratti separati
 function toGPX(t){
-  const pts=t.pts.map(p=>`<trkpt lat="${p[0].toFixed(7)}" lon="${p[1].toFixed(7)}">${p[2]!=null?`<ele>${p[2].toFixed(1)}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EDT Nav" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(t.name)}</name></metadata>\n<trk><name>${esc(t.name)}</name><trkseg>\n${pts}\n</trkseg></trk>\n</gpx>`;
+  const tp=p=>`<trkpt lat="${p[0].toFixed(7)}" lon="${p[1].toFixed(7)}">${p[2]!=null?`<ele>${p[2].toFixed(1)}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`;
+  const segs=[[]];t.pts.forEach((p,i)=>{if(!p)return;const q=t.pts[i-1];if(q&&p[3]&&q[3]&&p[3]-q[3]>300000&&segs[segs.length-1].length)segs.push([]);segs[segs.length-1].push(p)});
+  const wp=(t.wpts||[]).map(w=>`<wpt lat="${(+w.lat).toFixed(7)}" lon="${(+w.lon).toFixed(7)}"><name>${esc(w.name||'Punto')}</name></wpt>`);
+  const ts=t.pts.filter(p=>p&&p[3]),t0=ts.length?ts[0][3]:0,t1=ts.length?ts[ts.length-1][3]:0;
+  if(t0&&typeof photos!=='undefined')photos.filter(f=>f.lat!=null&&f.t>=t0-60000&&f.t<=t1+60000).forEach((f,i)=>wp.push(`<wpt lat="${f.lat.toFixed(7)}" lon="${f.lon.toFixed(7)}"><time>${new Date(f.t).toISOString()}</time><name>Foto ${i+1}</name><sym>Scenic Area</sym></wpt>`));
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EDT Nav" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>${esc(t.name)}</name>${t0?`<time>${new Date(t0).toISOString()}</time>`:''}</metadata>\n${wp.join('\n')}${wp.length?'\n':''}<trk><name>${esc(t.name)}</name>${t0?'<type>motorcycling</type>':''}\n${segs.filter(x=>x.length).map(x=>'<trkseg>\n'+x.map(tp).join('\n')+'\n</trkseg>').join('\n')}\n</trk>\n</gpx>`;
 }
 function download(t){
   const b=new Blob([toGPX(t)],{type:'application/gpx+xml'});
@@ -1219,7 +1259,7 @@ function renderLists(){
   });
 }
 function shTab(t){t=t||store.get('edt_shtab','giro');store.set('edt_shtab',t);$('shTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.shtab').forEach(d=>d.hidden=d.dataset.t!==t);if(t==='foto'&&typeof renderPhotos==='function')renderPhotos()}
-function openSheet(tab){shTab(typeof tab==='string'?tab:null);renderLists();if(typeof zoneLabel==='function'&&!zoneBusy)zoneLabel();if(typeof renderCrew==='function')renderCrew();showSheet('sheet')}
+function openSheet(tab){shTab(typeof tab==='string'?tab:null);renderLists();if(typeof zoneLabel==='function'&&!zoneBusy)zoneLabel();if(typeof renderCrew==='function')renderCrew();if(typeof renderPlans==='function'){renderPlans();planFetch(false)}showSheet('sheet')}
 function showSheet(id){try{if(!(history.state&&history.state.edt==='top'))history.pushState({edt:'top'},'')}catch(e){}document.querySelectorAll('#sheet,.sheet').forEach(s=>s.classList.toggle('open',s.id===id));$('scrim').classList.add('open')}
 function closeSheet(){document.querySelectorAll('#sheet,.sheet').forEach(s=>s.classList.remove('open'));$('scrim').classList.remove('open')}
 // tasto/gesto "indietro" di Android: chiude il pannello aperto invece di uscire dall'app.
@@ -1392,7 +1432,7 @@ async function ping(force){
     if(sent){trail=trail.slice(sent);store.set('edt_trail',trail)}
     if(sm&&pendMsg===sm)pendMsg=null;if(sv&&pendRv===sv)pendRv=null;if(sd&&pendDel===sd)pendDel=null;
     setPoi(j.poi||[]);leadSync(j.lead);if(j.trk)getTrack(j.trk);if(pendPoi.length)setTimeout(()=>ping(true),300);
-    netFail=0;netUI();setRally(j.rv||null);updateRiders((j.riders||[]).map(d=>{if(d.m&&d.m.t)d.mAgo=Math.round(((j.now||Date.now())-d.m.t)/1000);return d}));
+    netFail=0;netUI();setRally(j.rv||planRally());updateRiders((j.riders||[]).map(d=>{if(d.m&&d.m.t)d.mAgo=Math.round(((j.now||Date.now())-d.m.t)/1000);return d}));
   }catch(e){if(sp)pendPoi.unshift(sp);netFail++;trailAdd();netUI()}
   finally{pinging=false}
 }
@@ -1469,13 +1509,15 @@ function checkAlerts(){
 const dismissed={};
 function setAlerts(){
   const box=$('alerts');box.innerHTML='';
-  const fa=fuelAlert(),la=lockAlert(),ta=trkNew?{id:'_trk',trk:1,txt:`📥 ${trkNew.by||'Il gruppo'} ha mandato la traccia «${trkNew.name}»`}:null;(ta?[ta]:[]).concat(la?[la]:[],fa?[fa]:[],sunTxt?[{id:'_sun',sun:1,txt:sunTxt}]:[],alertList).filter(a=>a.sos||!dismissed[a.id+a.txt.split('·')[0]]).slice(0,3).forEach(a=>{
+  const pa=planAlert(),fa=fuelAlert(),la=lockAlert(),ta=trkNew?{id:'_trk',trk:1,txt:`📥 ${trkNew.by||'Il gruppo'} ha mandato la traccia «${trkNew.name}»`}:null;(ta?[ta]:[]).concat(la?[la]:[],fa?[fa]:[],sunTxt?[{id:'_sun',sun:1,txt:sunTxt}]:[],alertList,pa?[pa]:[]).filter(a=>a.sos||!dismissed[a.id+a.txt.split('·')[0]]).slice(0,3).forEach(a=>{
     const el=document.createElement('div');el.className='alert'+(a.sos?' sos':'');
-    el.innerHTML=a.trk?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="tgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Segui</button><button data-a="x">OK</button></div>`:a.lock?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="x">OK</button></div>`:a.fuel?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="fgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Distributore</button><button data-a="full">Pieno fatto</button><button data-a="x">OK</button></div>`:a.rally?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="rgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Vai</button><button data-a="rx">Togli</button><button data-a="x">OK</button></div>`
+    el.innerHTML=a.plan?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px">${a.ask?'<button data-a="pyes" style="background:var(--green);color:#111;border-color:var(--green)">Ci sono</button>':''}<button data-a="pvw">Vedi</button><button data-a="x">OK</button></div>`:a.trk?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="tgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Segui</button><button data-a="x">OK</button></div>`:a.lock?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="x">OK</button></div>`:a.fuel?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="fgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Distributore</button><button data-a="full">Pieno fatto</button><button data-a="x">OK</button></div>`:a.rally?`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px"><button data-a="rgo" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Vai</button>${rally&&rally.plan?'':'<button data-a="rx">Togli</button>'}<button data-a="x">OK</button></div>`
       :`<div>${esc(a.txt)}</div><div style="display:flex;gap:6px">${a.sos?'<button data-a="reach" style="background:var(--yellow);color:#111;border-color:var(--yellow)">Raggiungi</button>':''}<button data-a="go">Vedi</button>${a.sos?'':'<button data-a="x">OK</button>'}</div>`;
     el.onclick=e=>{const b=e.target.closest('button');if(!b)return;
       if(b.dataset.a==='reach'){reach(a.id);return}
       if(b.dataset.a==='rgo'&&rally){goRally();return}
+      if(b.dataset.a==='pvw'){openSheet('gruppo');return}
+      if(b.dataset.a==='pyes'){const x=plans.find(p=>p.id===a.pid);if(x)planRsvp(x,1);return}
       if(b.dataset.a==='fgo'){fuelNearest();return}
       if(b.dataset.a==='tgo'&&trkNew){const t=gpx.find(x=>x.id===trkNew.id);if(t){active=t.id;t.vis=true;saveGpx();gpx.forEach(drawGpx);updateNav();fitTo(t)}trkNew=null;setAlerts();return}
       if(b.dataset.a==='full'){fuelReset();return}
@@ -1727,7 +1769,7 @@ async function rainCheck(){const t=zoneTrack();if(!t||!navigator.onLine||(rainIn
   return rainInfo}
 /* ---------- riepilogo del giro da condividere ---------- */
 function maxSpeed(pts){let m=0;for(let i=5;i<pts.length;i++){const a=pts[i-5],b=pts[i];if(!a[3]||!b[3])continue;const dt=(b[3]-a[3])/1000;if(dt<3||dt>90)continue;const v=hav(a,b)/dt*3.6;if(v<180)m=Math.max(m,v)}return Math.round(m)}
-let rideBlob=null,rideName='';
+let rideBlob=null,rideName='',rideRec=null;
 async function rideCard(r){
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   try{await document.fonts.load('800 60px "Barlow Condensed"')}catch(e){}
@@ -1753,9 +1795,10 @@ async function rideCard(r){
   g.fillStyle='#ffd21f';g.font=F(800,40);g.textAlign='center';g.fillText('Tranquilli, è un giro easy',W/2,H-36);g.textAlign='left';
   return new Promise(res=>c.toBlob(res,'image/jpeg',.9));
 }
-async function showRide(r){rideBlob=await rideCard(r);rideName=String(r.name||'giro').replace(/[^\w\- ]+/g,'_');$('rideImg').src=URL.createObjectURL(rideBlob);showSheet('rideSheet')}
+async function showRide(r){rideRec=r;rideBlob=await rideCard(r);rideName=String(r.name||'giro').replace(/[^\w\- ]+/g,'_');$('rideImg').src=URL.createObjectURL(rideBlob);showSheet('rideSheet')}
 $('rideShare').onclick=async()=>{if(!rideBlob)return;const f=new File([rideBlob],rideName+'.jpg',{type:'image/jpeg'});
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Giro EDT',text:'Tranquilli, è un giro easy 😏'});return}}catch(e){if(e.name==='AbortError')return}$('rideSave').click()};
+$('rideGpx').onclick=()=>{if(rideRec)download(rideRec)};
 $('rideSave').onclick=()=>{if(!rideBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(rideBlob);a.download=rideName+'.jpg';document.body.appendChild(a);a.click();a.remove()};
 /* ---------- classifica del gruppo ---------- */
 async function postRide(r){if(!crew.name||r.dist<1000||r.posted)return;const pts=r.pts.filter(Boolean);
@@ -1971,7 +2014,7 @@ function setDest(d){
   dest=d;
   $('rDest').innerHTML=`<div class="sw" style="background:#e3261b"></div><div style="min-width:0"><div class="name">${esc(d.name)}</div><div class="meta">${esc(d.where||'')}${me?(d.where?' · ':'')+km(hav(me,d.pt))+' in linea d\'aria':''}</div></div>`;
   if(!destMk){const el=document.createElement('div');el.innerHTML='<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="#e3261b" stroke="#111" stroke-width="3"/><circle cx="17" cy="16" r="5" fill="#ffd21f"/></svg>';destMk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll(d.pt)).addTo(map)}
-  destMk.setLngLat(ll(d.pt));$('rInfo').textContent='';$('rRally').hidden=!sharing||!!d.rider;
+  destMk.setLngLat(ll(d.pt));$('rInfo').textContent='';const pk=planPick&&Date.now()-planPick<300000;$('rRally').hidden=!sharing||!!d.rider||pk;$('rPlan').hidden=!pk;
 }
 $('findBtn').onclick=()=>$('routeOpen').click();
 $('routeOpen').onclick=()=>{paintMode();showSheet('routeSheet');EDTROUTE.warm(S.routeMode);setTimeout(()=>$('rQ').focus(),250)};
@@ -2233,6 +2276,115 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     if(rec||(typeof dest!=='undefined'&&dest)){toast('Nuova versione di EDT Nav pronta: chiudi e riapri l\'app quando hai finito di registrare',6000);return}
     location.reload()});
 }
+/* ---------- giri programmati: data, ritrovo, traccia, chi c'è, calendario ---------- */
+function planWhen(w,long){const d=new Date(w),t=new Date();t.setHours(0,0,0,0);const dd=Math.round((new Date(d).setHours(0,0,0,0)-t)/864e5);
+  const day=dd===0?'Oggi':dd===1?'Domani':(long?['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'][d.getDay()]:DOW[d.getDay()])+' '+d.getDate()+' '+MON[d.getMonth()];
+  return day+' ore '+p2(d.getHours())+':'+p2(d.getMinutes())}
+function planLeft(w){const m=Math.round((w-Date.now())/6e4);if(m<-30)return 'in corso';if(m<=0)return 'si parte!';if(m<60)return 'tra '+m+' min';const h=Math.floor(m/60);if(h<24)return 'tra '+h+' h'+(m%60?' '+m%60+' min':'');const g=Math.floor(h/24);return 'tra '+g+' g'+(h%24?' '+h%24+' h':'')}
+const planToday=()=>plans.find(x=>Date.now()>x.when-4*3600e3&&Date.now()<x.when+8*3600e3);
+const planNext=()=>plans.find(x=>x.when>Date.now()-8*3600e3);
+// il ritrovo del giro di oggi vale come ritrovo del gruppo finché nessuno ne mette un altro
+function planRally(){const x=planToday();return x?{lat:x.rv.lat,lon:x.rv.lon,by:x.by,t:0,plan:1}:null}
+function trkEncode(t){let tol=2,sp=rdp(t.pts,tol);while(sp.length>4500){tol*=1.6;sp=rdp(t.pts,tol)}
+  return {pts:sp.map(q=>q[0].toFixed(5)+','+q[1].toFixed(5)+(q[2]!=null?','+Math.round(q[2]):'')).join(';'),w:(t.wpts||[]).map(x=>x.lat.toFixed(5)+','+x.lon.toFixed(5)+','+String(x.name||'').replace(/[|;]/g,' ')).join('|')}}
+async function planPost(b){const r=await fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({g:crew.group,n:crew.name},b)),redirect:'follow'});return r.json()}
+async function planFetch(force){
+  if(planBusy||!navigator.onLine||!SERVER.startsWith('http')||!crew.group)return;if(!force&&Date.now()-planAt<120000)return;
+  planBusy=true;planAt=Date.now();
+  try{const j=await (await fetch(SERVER+'?'+new URLSearchParams({a:'plist',g:crew.group}),{cache:'no-store'})).json();
+    if(j.ok){plans=(j.plans||[]).sort((a,b)=>a.when-b.when);store.set('edt_plans',plans);planSync()}}
+  catch(e){}finally{planBusy=false}}
+// traccia del giro: arriva da sola nei 3 giorni prima (con la mappa della zona), la mattina diventa quella da seguire
+async function planTrack(x){const id='pl_'+x.id;let t=gpx.find(g=>g.id===id);
+  if(t&&t.pv!==x.trk.v){gpx=gpx.filter(g=>g!==t);if(active===id)active=null;t=null}
+  if(t)return t;if(!navigator.onLine)return null;
+  try{const j=await (await fetch(SERVER+'?'+new URLSearchParams({a:'ptrk',id:x.id}),{cache:'no-store'})).json();if(!j.ok)return null;
+    const pts=j.pts.split(';').filter(Boolean).map(q=>{const a=q.split(',').map(Number);return [a[0],a[1],a.length>2?a[2]:null]});
+    const wpts=(j.w||'').split('|').filter(Boolean).map(q=>{const a=q.split(',');return {lat:+a[0],lon:+a[1],name:a.slice(2).join(',')}});
+    if(pts.length<2||gpx.find(g=>g.id===id))return gpx.find(g=>g.id===id)||null;
+    t={id,name:x.trk.name,pts,wpts,color:'#2fb8ff',width:6,op:100,vis:true,from:x.by,pv:x.trk.v};
+    gpx.unshift(t);saveGpx();gpx.forEach(drawGpx);renderLists();updateNav();fuelLoad(t,true);setTimeout(()=>downloadZone(t,true),2500);return t}
+  catch(e){return null}}
+async function planSync(){
+  // tracce dei giri passati: tolte (restano solo quelle dei giri ancora in lista)
+  const keep=new Set(plans.map(x=>'pl_'+x.id));const old=gpx.filter(g=>g.id.startsWith('pl_')&&!keep.has(g.id));
+  if(old.length){gpx=gpx.filter(g=>!old.includes(g));if(old.some(g=>g.id===active))active=null;saveGpx();gpx.forEach(drawGpx);renderLists();updateNav()}
+  for(const x of plans){if(!x.trk||x.when-Date.now()>3*864e5)continue;const t=await planTrack(x);
+    const k=x.id+':'+x.trk.v;if(t&&planToday()===x&&!planDone[k]){planDone[k]=1;store.set('edt_plan_done',planDone);active=t.id;t.vis=true;saveGpx();gpx.forEach(drawGpx);updateNav();
+      if(!rec)toast('📅 Oggi c\'è «'+x.name+'»: la traccia è pronta da seguire',3500)}}
+  if(!rally||rally.plan)setRally(planRally());
+  renderPlans();setAlerts()}
+function planAlert(){const x=planNext();if(!x||x.when-Date.now()>7*864e5)return null;const today=planToday()===x;if(rec&&!today)return null;
+  const dist=today&&me?' · ritrovo a '+km(hav(me,[x.rv.lat,x.rv.lon])):'';
+  return {id:'_plan'+x.id,plan:1,pid:x.id,ask:crew.name&&(x.ppl||{})[crew.name]==null&&!today,txt:`📅 ${today?'Oggi ':''}«${x.name}» · ${today?planWhen(x.when).replace(/^Oggi /,''):planWhen(x.when)} · ${planLeft(x.when)}${dist}`}}
+function planWho(x){const y=[],n=[];for(const k in x.ppl||{})(x.ppl[k]?y:n).push(k);return {y,n}}
+function renderPlans(){const box=$('planList');if(!box)return;box.innerHTML='';
+  const ls=plans.filter(x=>x.when>Date.now()-8*3600e3);
+  if(!ls.length){box.innerHTML='<div class="empty">Nessun giro in programma.</div>';return}
+  ls.forEach(x=>{const w=planWho(x),mine=(x.ppl||{})[crew.name],el=document.createElement('div');el.className='plan';
+    const dist=me?' · '+km(hav(me,[x.rv.lat,x.rv.lon]))+' da te':'';
+    el.innerHTML=`<div class="pt">🏍️ ${esc(x.name)}</div><div class="pw">${esc(planWhen(x.when,true))} · ${esc(planLeft(x.when))}</div>
+      <div class="pm">🏁 Ritrovo: ${esc(x.rv.lbl||'punto sulla mappa')}${dist}<br>${x.trk?'📍 Traccia: '+esc(x.trk.name)+'<br>':''}${x.note?'📝 '+esc(x.note)+'<br>':''}👤 Organizza ${esc(x.by)}<br>✅ Ci sono (${w.y.length}): ${w.y.length?esc(w.y.join(', ')):'–'}${w.n.length?'<br>❌ Non ci sono: '+esc(w.n.join(', ')):''}</div>
+      <div class="pb"><button data-a="y" class="${mine===1?'yes':''}">${mine===1?'✅ Ci sono':'Ci sono'}</button><button data-a="n" class="${mine===0?'no':''}">${mine===0?'❌ Non ci sono':'Non ci sono'}</button>
+      <button data-a="cal">📅 Calendario</button><button data-a="go">🏁 Portami al ritrovo</button>
+      <button data-a="wa">📲 Manda in chat</button><button data-a="ed">✎ Modifica</button></div>`;
+    el.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+      if(a==='y'||a==='n')planRsvp(x,a==='y'?1:0);if(a==='cal')planCal(x);if(a==='wa')planShare(x);if(a==='ed')planOpen(x);
+      if(a==='go'){setDest({name:'Ritrovo: '+x.name,where:x.rv.lbl||'',pt:[x.rv.lat,x.rv.lon]});paintMode();showSheet('routeSheet')}};
+    box.appendChild(el)})}
+function needName(){if(crew.name)return true;openSheet('gruppo');setTimeout(()=>{$('fName').scrollIntoView({block:'center'});$('fName').focus()},300);toast('Scrivi prima il tuo nome',3000);return false}
+async function planRsvp(x,v){if(!needName())return;if(!navigator.onLine){toast('Serve la rete',2000);return}
+  const old=(x.ppl||{})[crew.name];x.ppl=x.ppl||{};if(old===v){delete x.ppl[crew.name];v=null}else x.ppl[crew.name]=v;renderPlans();
+  try{const j=await planPost({a:'prsvp',id:x.id,v});if(j.ok&&j.plan){Object.assign(x,j.plan);store.set('edt_plans',plans);renderPlans();setAlerts();toast(v===1?'✅ Segnato: ci sei':v===0?'Segnato: non ci sei':'Risposta tolta',1800)}else throw 0}
+  catch(e){toast('Non riuscito, riprova',2000);planFetch(true)}}
+// calendario: promemoria la sera prima (12 ore prima) e un'ora prima. Google Calendar su Android, file .ics su iPhone
+function planCal(x){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),end=x.when+5*3600e3;
+  const det=(x.note?x.note+'\n':'')+(x.trk?'Traccia: '+x.trk.name+' (arriva da sola in EDT Nav)\n':'')+'Ritrovo: https://maps.google.com/?q='+x.rv.lat+','+x.rv.lon;
+  const loc=(x.rv.lbl?x.rv.lbl+' ':'')+'('+x.rv.lat+','+x.rv.lon+')';
+  if(/iPhone|iPad|Macintosh/.test(navigator.userAgent)){const e=s=>String(s).replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EDT Nav//IT','BEGIN:VEVENT','UID:'+x.id+'@edt-nav','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(x.when),'DTEND:'+z(end),'SUMMARY:'+e('🏍️ '+x.name),'LOCATION:'+e(loc),'DESCRIPTION:'+e(det),
+      'BEGIN:VALARM','TRIGGER:-PT12H','ACTION:DISPLAY','DESCRIPTION:'+e('Domani giro: '+x.name),'END:VALARM','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:'+e('Tra un\'ora: '+x.name),'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='giro-edt.ics';document.body.appendChild(a);a.click();a.remove();return}
+  window.open('https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:'🏍️ '+x.name,dates:z(x.when)+'/'+z(end),details:det,location:loc}),'_blank');
+  toast('Nel calendario metti il promemoria «1 giorno prima»',3500)}
+function planShare(x){const w=planWho(x);
+  const t=`📅 GIRO EDT: ${x.name}\n🗓️ ${planWhen(x.when,true)}\n🏁 Ritrovo: ${x.rv.lbl?x.rv.lbl+' ':''}https://maps.google.com/?q=${x.rv.lat},${x.rv.lon}\n${x.note?'📝 '+x.note+'\n':''}${w.y.length?'✅ Ci sono: '+w.y.join(', ')+'\n':''}\nApri EDT Nav e premi «Ci sono»: ${location.origin+location.pathname}\n${x.trk?'La traccia vi arriva da sola 😏':''}\nTranquilli, è un giro easy 🍺`;
+  if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
+// scheda per creare o modificare
+function planOpen(x){if(!needName())return;planDraft=x?{id:x.id,rv:Object.assign({},x.rv),trk:x.trk||null}:{rv:null};
+  $('pfTitle').innerHTML=x?'Modifica il <em>giro</em>':'Programma un <em>giro</em>';$('pfName').value=x?x.name:'';$('pfNote').value=x?x.note||'':'';$('pfDel').hidden=!x;
+  const d=x?new Date(x.when):(()=>{const t=new Date();t.setDate(t.getDate()+((7-t.getDay())%7||7));t.setHours(8,30,0,0);return t})();
+  $('pfDay').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());$('pfTime').value=p2(d.getHours())+':'+p2(d.getMinutes());
+  const sel=$('pfTrk'),ts=gpx.filter(t=>t.id!=='route'&&t.pts.length>1&&!t.id.startsWith('pl_'));
+  sel.innerHTML=(x&&x.trk?'<option value="=">Tieni «'+esc(x.trk.name)+'»</option>':'')+'<option value="">Nessuna traccia</option>'+ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
+  sel.value=x&&x.trk?'=':(ts.find(t=>t.id===active)?active:'');pfRvUI();showSheet('planSheet')}
+function pfRvUI(){const r=planDraft&&planDraft.rv;$('pfRv').innerHTML=r?`<div class="sw" style="background:var(--yellow)"></div><div style="min-width:0"><div class="name">${esc(r.lbl||'Punto sulla mappa')}</div><div class="meta">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${me?' · '+km(hav(me,[r.lat,r.lon]))+' da te':''}</div></div>`:'<div class="sw" style="background:var(--yellow)"></div><div class="empty" style="padding:0">Nessuno: scegline uno qui sotto</div>'}
+$('planNew').onclick=()=>planOpen(null);
+$('pfHere').onclick=()=>{if(!me){toast('Aspetto il GPS…',2000);return}planDraft.rv={lat:+me[0].toFixed(6),lon:+me[1].toFixed(6),lbl:'Dove ero quando l\'ho programmato'};pfRvUI()};
+$('pfPick').onclick=()=>{planPick=Date.now();$('routeOpen').click();toast('Cerca il posto o chiudi e tieni premuto sulla mappa',3000)};
+$('rPlan').onclick=()=>{if(!dest||!planDraft)return;planDraft.rv={lat:+dest.pt[0].toFixed(6),lon:+dest.pt[1].toFixed(6),lbl:(()=>{const n=String(dest.name||'').replace(/^Punto sulla mappa$/,''),w=String(dest.where||'');return (n+(w&&/^\p{L}/u.test(w)?(n?' · ':'')+w:'')).slice(0,60)})()};
+  planPick=0;$('rPlan').hidden=true;if(destMk){destMk.remove();destMk=null}dest=null;pfRvUI();showSheet('planSheet')};
+$('pfSave').onclick=async()=>{const name=$('pfName').value.trim(),[Y,M,D]=$('pfDay').value.split('-').map(Number),[h,m]=($('pfTime').value||'08:30').split(':').map(Number);
+  if(!name){toast('Dai un nome al giro',2000);$('pfName').focus();return}
+  if(!Y){toast('Scegli il giorno',2000);return}const when=new Date(Y,M-1,D,h,m).getTime();
+  if(when<Date.now()-3600e3){toast('Quel giorno è già passato',2500);return}
+  if(!planDraft.rv){toast('Scegli il ritrovo',2000);return}
+  if(!navigator.onLine){toast('Serve la rete per mandarlo al gruppo',2500);return}
+  const b={a:'pset',id:planDraft.id||'',name,when,lat:planDraft.rv.lat,lon:planDraft.rv.lon,lbl:planDraft.rv.lbl||'',note:$('pfNote').value.trim()},tv=$('pfTrk').value;
+  if(tv&&tv!=='='){const t=gpx.find(g=>g.id===tv);if(t){Object.assign(b,trkEncode(t));b.tname=t.name}}else if(!tv)b.notrk=1;
+  $('pfSave').disabled=true;toast('📅 Mando il giro al gruppo…',3000);
+  try{const j=await planPost(b);if(!j.ok)throw new Error(j.error);plans=plans.filter(x=>x.id!==j.plan.id).concat(j.plan).sort((a,c)=>a.when-c.when);store.set('edt_plans',plans);
+    closeSheet();openSheet('gruppo');planSync();use('plan');const x=j.plan;
+    setTimeout(()=>ask('planwa','📲 Mandi il giro anche nella chat del gruppo?','Manda',()=>planShare(x),'No',null),800)}
+  catch(e){toast(e.message==='troppi'?'Troppi giri in programma: togline qualcuno':e.message==='sparito'?'Questo giro non c\'è più':'Non riuscito, riprova',3000)}
+  finally{$('pfSave').disabled=false}};
+$('pfDel').onclick=async()=>{const b=$('pfDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sicuro? Lo tolgo a tutto il gruppo';setTimeout(()=>{delete b.dataset.sure;b.textContent='🗑 Togli il giro'},4000);return}
+  delete b.dataset.sure;b.textContent='🗑 Togli il giro';
+  try{const j=await planPost({a:'pdel',id:planDraft.id});if(!j.ok)throw 0;plans=plans.filter(x=>x.id!==planDraft.id);store.set('edt_plans',plans);closeSheet();planSync();toast('Giro tolto',2000)}catch(e){toast('Non riuscito, riprova',2500)}};
+setTimeout(()=>{renderPlans();planFetch(true)},2500);
+setInterval(()=>{planFetch(false);if(document.visibilityState==='visible'){renderPlans();if(!rally||rally.plan)setRally(planRally())}},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')planFetch(false)});
+window.addEventListener('online',()=>planFetch(true));
 // stato per l'app Android (APK): le dice se c'è qualcosa da tenere vivo a schermo spento
 window.edtStato=()=>({giro:!!rec,gruppo:!!sharing,naviga:!!dest,traccia:gpx.some(x=>x.id===active&&x.vis&&x.pts.length>1)});
 if(location.hash==='#debug')window._edt={get lastKmh(){return lastKmh},get motionOn(){return motionOn},get impactAt(){return impactAt},closeSheet,setFollow,ping,riders,behindSince,checkAlerts,get me(){return me}};

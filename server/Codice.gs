@@ -18,6 +18,8 @@ function doGet(e) {
     else if (p.a === 'tget') out = trackGet(p);
     else if (p.a === 'lead') out = leadGet(p);
     else if (p.a === 'stats') out = statsGet(p);
+    else if (p.a === 'plist') out = planList(p);
+    else if (p.a === 'ptrk') out = planTrk(p);
     else out = { ok: true, msg: 'EDT Nav server attivo' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -120,6 +122,9 @@ function doPost(e) {
     else if (b.a === 'ride') out = rideAdd(b);
     else if (b.a === 'bug') out = bugAdd(b);
     else if (b.a === 'use') out = useAdd(b);
+    else if (b.a === 'pset') out = planSet(b);
+    else if (b.a === 'pdel') out = planDel(b);
+    else if (b.a === 'prsvp') out = planRsvp(b);
     else if (b.key !== EXPORT_KEY) out = { ok: false, error: 'codice' };
     else if (b.a === 'save') out = saveRide(b);
     else if (b.a === 'blist') out = listRides(b);
@@ -229,6 +234,68 @@ function statsGet(p) {
   var g = key(p.g || 'EDT'), now = new Date(), st = JSON.parse(statsFile(g).getBlob().getDataAsString() || '{}');
   var day = Utilities.formatDate(now, 'Europe/Rome', 'yyyy-MM-dd'), y = String(now.getFullYear());
   return { ok: true, day: st.day === day ? st.rides : [], season: (st.season || {})[y] || {}, year: now.getFullYear() };
+}
+
+/* ---------- giri programmati: data, ritrovo, traccia e chi c'è ----------
+   Un file JSON per gruppo in tracks/Giri EDT Nav/Giri programmati/ (piani-<gruppo>.json) e la traccia di ogni giro
+   in un file a parte (trk-<id>.txt). I giri spariscono da soli 18 ore dopo la partenza. Chiunque nel gruppo può
+   crearli, modificarli o toglierli. La lista resta 2 minuti in cache per non leggere Drive a ogni apertura. */
+function txt(s, n) { return String(s || '').replace(/[<>\u0000-\u001f]/g, ' ').trim().slice(0, n); }
+function planDir() { return sub(sub(DriveApp.getFolderById(TRACKS_ROOT), 'Giri EDT Nav'), 'Giri programmati'); }
+function planFile(g) { var d = planDir(), n = 'piani-' + g + '.json', it = d.getFilesByName(n); return it.hasNext() ? it.next() : d.createFile(n, '[]', 'application/json'); }
+function planRead(f) { var now = Date.now(); return JSON.parse(f.getBlob().getDataAsString() || '[]').filter(function (x) { return x.when > now - 18 * 3600000; }); }
+function planWrite(g, f, list) { f.setContent(JSON.stringify(list)); CacheService.getScriptCache().put(g + '_plans', JSON.stringify(list), 120); }
+function planTrash(id) { var it = planDir().getFilesByName('trk-' + id + '.txt'); while (it.hasNext()) it.next().setTrashed(true); }
+function planEdit(b, fn) {
+  var g = key(b.g || 'EDT'), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var f = planFile(g), list = planRead(f), r = fn(list, g); if (r.ok) planWrite(g, f, r.list || list); delete r.list; return r; }
+  finally { lock.releaseLock(); }
+}
+function planSet(b) {
+  var now = Date.now(), when = num(b.when), lat = num(b.lat), lon = num(b.lon), name = txt(b.name, 50), who = clean(b.n, 20);
+  if (!who) return { ok: false, error: 'nome' };
+  if (!name || !when || when < now - 3600000 || when > now + 180 * 86400000) return { ok: false, error: 'data' };
+  if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return { ok: false, error: 'ritrovo' };
+  return planEdit(b, function (list) {
+    var x = b.id ? list.filter(function (y) { return y.id === String(b.id); })[0] : null;
+    if (b.id && !x) return { ok: false, error: 'sparito' };
+    if (!x) { if (list.length >= 30) return { ok: false, error: 'troppi' }; x = { id: 'P' + now.toString(36) + Math.floor(Math.random() * 1296).toString(36), by: who, ppl: {}, t: now }; x.ppl[who] = 1; list.push(x); }
+    x.name = name; x.when = when; x.rv = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, lbl: txt(b.lbl, 60) };
+    x.note = txt(b.note, 300); x.ed = who; x.u = now;
+    var pts = String(b.pts || '');
+    if (pts.length > 20 && pts.length < 900000) {
+      planTrash(x.id); planDir().createFile('trk-' + x.id + '.txt', pts + '\n' + String(b.w || '').slice(0, 90000), 'text/plain');
+      x.trk = { name: txt(b.tname, 50) || name, v: now };
+    } else if (b.notrk) { planTrash(x.id); delete x.trk; }
+    list.sort(function (a, c) { return a.when - c.when; });
+    return { ok: true, plan: x, list: list };
+  });
+}
+function planDel(b) {
+  return planEdit(b, function (list) {
+    var id = String(b.id || ''), left = list.filter(function (y) { return y.id !== id; });
+    if (left.length === list.length) return { ok: true };
+    planTrash(id); return { ok: true, list: left };
+  });
+}
+function planRsvp(b) {
+  var who = clean(b.n, 20); if (!who) return { ok: false, error: 'nome' };
+  return planEdit(b, function (list) {
+    var x = list.filter(function (y) { return y.id === String(b.id); })[0]; if (!x) return { ok: false, error: 'sparito' };
+    x.ppl = x.ppl || {}; if (b.v === 1 || b.v === 0) x.ppl[who] = b.v; else delete x.ppl[who];
+    return { ok: true, plan: x };
+  });
+}
+function planList(p) {
+  var g = key(p.g || 'EDT'), c = CacheService.getScriptCache().get(g + '_plans'), now = Date.now();
+  var list = c ? JSON.parse(c) : planRead(planFile(g));
+  if (!c) CacheService.getScriptCache().put(g + '_plans', JSON.stringify(list), 120);
+  return { ok: true, now: now, plans: list.filter(function (x) { return x.when > now - 18 * 3600000; }) };
+}
+function planTrk(p) {
+  var it = planDir().getFilesByName('trk-' + clean(p.id, 20) + '.txt'); if (!it.hasNext()) return { ok: false, error: 'nessuna' };
+  var t = it.next().getBlob().getDataAsString(), i = t.indexOf('\n');
+  return { ok: true, pts: i < 0 ? t : t.slice(0, i), w: i < 0 ? '' : t.slice(i + 1) };
 }
 
 // Da eseguire una volta dall'editor: chiede il permesso di scrivere su Drive (classifica e backup dei giri)
