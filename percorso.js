@@ -90,27 +90,33 @@
 
   // ricerca posti: Photon e Nominatim insieme, vince il primo che risponde con qualcosa (Photon a volte è giù)
   async function photon(q, near) {
-    let u = 'https://photon.komoot.io/api/?limit=7&lang=it&q=' + encodeURIComponent(q);
+    let u = 'https://photon.komoot.io/api/?limit=7&q='  // niente lang=it: Photon ora lo rifiuta (errore 400); senza lang dà i nomi locali, cioè in italiano
+     + encodeURIComponent(q);
     if (near) u += '&lat=' + near[0].toFixed(4) + '&lon=' + near[1].toFixed(4);
-    const r = await timed(u, null, 8000); if (!r.ok) throw new Error(r.status);
+    const r = await timed(u, null, 8000); if (!r.ok) throw new Error('http');
     const j = await r.json();
     const out = (j.features || []).map(f => {
       const pr = f.properties || {}, c = f.geometry.coordinates;
       const where = [pr.city || pr.town || pr.village, pr.county, pr.state].filter(Boolean).filter(x => x !== pr.name);
-      return { name: pr.name || pr.street || 'Posto', where: [...new Set(where)].slice(0, 2).join(', '), pt: [c[1], c[0]] };
+      const addr = pr.street ? pr.street + (pr.housenumber ? ' ' + pr.housenumber : '') : '';
+      return { name: pr.name || addr || 'Posto', where: [...new Set(where)].slice(0, 2).join(', '), pt: [c[1], c[0]] };
     });
     if (!out.length) throw new Error('vuoto'); return out;
   }
   async function nominatim(q, near) {
     let u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=7&accept-language=it&q=' + encodeURIComponent(q);
-    const r = await timed(u, null, 8000); if (!r.ok) throw new Error(r.status);
+    const r = await timed(u, null, 8000); if (!r.ok) throw new Error('http');
     const j = await r.json();
-    const out = j.map(x => { const parts = String(x.display_name || '').split(', '); return { name: x.name || parts[0] || 'Posto', where: parts.slice(1, 3).join(', '), pt: [+x.lat, +x.lon] }; });
+    const out = j.map(x => { const parts = String(x.display_name || '').split(', '); const num = /^\d/.test(parts[0]) && parts[1]; return { name: x.name || (num ? parts[1] + ' ' + parts[0] : parts[0]) || 'Posto', where: parts.slice(num ? 2 : 1, num ? 4 : 3).join(', '), pt: [+x.lat, +x.lon] }; });
     if (!out.length) throw new Error('vuoto'); return out;
   }
   async function search(q, near) {
     try { return await Promise.any([photon(q, near), nominatim(q, near)]); }
-    catch (e) { if (e.errors && e.errors.every(x => x.message === 'vuoto')) return []; throw e; }
+    catch (e) {
+      // se almeno un servizio ha risposto (anche con un errore), la rete c'è: niente risultati, non "serve la rete"
+      if (e.errors && navigator.onLine && e.errors.some(x => x.message === 'vuoto' || x.message === 'http')) return [];
+      throw e;
+    }
   }
 
   window.EDTROUTE = { route, search, warm: (m) => FILES[m] ? offProfile(m).catch(() => {}) : null };

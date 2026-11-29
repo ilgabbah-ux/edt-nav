@@ -681,7 +681,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v75';
+const APPV='edt-nav-app-v76';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -2037,7 +2037,7 @@ $('rQ').oninput=()=>{clearTimeout(rTimer);const q=$('rQ').value.trim();
   rTimer=setTimeout(async()=>{try{const r=await EDTROUTE.search(q,me||[map.getCenter().lat,map.getCenter().lng]);
     $('rRes').innerHTML='';w.forEach(x=>$('rRes').appendChild(resRow(x)));
     r.forEach(x=>$('rRes').appendChild(resRow(x)));
-    if(!w.length&&!r.length)$('rRes').innerHTML='<div class="empty">Nessun posto o waypoint trovato</div>'}
+    if(!w.length&&!r.length)$('rRes').innerHTML='<div class="empty">Nessun posto trovato. Controlla come è scritto (es. «Villar Focchiardo» staccato) o aggiungi la città.</div>'}
     catch(e){if(!w.length)$('rRes').innerHTML='<div class="empty">Ricerca posti non riuscita (serve la rete). I waypoint delle tue tracce funzionano anche offline.</div>'}},400)};
 // tieni premuto sulla mappa = destinazione
 function pickPoint(lngLat){setDest({name:'Punto sulla mappa',where:lngLat.lat.toFixed(5)+', '+lngLat.lng.toFixed(5),pt:[lngLat.lat,lngLat.lng]});paintMode();showSheet('routeSheet');EDTROUTE.warm(S.routeMode)}
