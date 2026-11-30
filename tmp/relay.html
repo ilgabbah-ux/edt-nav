@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><title>relay</title><body>relay
-<script>
-fetch('tv.mp3',{cache:'no-store'}).then(r=>r.blob()).then(b=>{document.body.textContent='ok '+b.size;if(window.opener){window.opener.postMessage({edtAudio:b},'*');setTimeout(()=>window.close(),1500)}}).catch(e=>document.body.textContent='err '+e);
-</script>
