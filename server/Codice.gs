@@ -226,6 +226,8 @@ function rideAdd(b) {
     st.rides.push(r); st.rides = st.rides.slice(-60);
     st.season = st.season || {}; var s = st.season[y] || {}, x = s[n] || { km: 0, rides: 0, gain: 0, max: 0 };
     x.km = Math.round((x.km + r.km) * 10) / 10; x.rides++; x.gain += r.gain; x.max = Math.max(x.max, r.max); s[n] = x; st.season[y] = s;
+    var wk = weekKey(now); if (st.week !== wk) { st.week = wk; st.wk = {}; }
+    var w = st.wk[n] || { km: 0, rides: 0, gain: 0, max: 0 }; w.km = Math.round((w.km + r.km) * 10) / 10; w.rides++; w.gain += r.gain; w.max = Math.max(w.max, r.max); st.wk[n] = w;
     f.setContent(JSON.stringify(st));
   } finally { lock.releaseLock(); }
   return { ok: true };
@@ -233,8 +235,10 @@ function rideAdd(b) {
 function statsGet(p) {
   var g = key(p.g || 'EDT'), now = new Date(), st = JSON.parse(statsFile(g).getBlob().getDataAsString() || '{}');
   var day = Utilities.formatDate(now, 'Europe/Rome', 'yyyy-MM-dd'), y = String(now.getFullYear());
-  return { ok: true, day: st.day === day ? st.rides : [], season: (st.season || {})[y] || {}, year: now.getFullYear() };
+  return { ok: true, day: st.day === day ? st.rides : [], season: (st.season || {})[y] || {}, year: now.getFullYear(), week: st.week === weekKey(now) ? (st.wk || {}) : {} };
 }
+// lunedì della settimana (ora italiana), es. "2026-11-30"
+function weekKey(now) { var dow = Number(Utilities.formatDate(now, 'Europe/Rome', 'u')); return Utilities.formatDate(new Date(now.getTime() - (dow - 1) * 864e5), 'Europe/Rome', 'yyyy-MM-dd'); }
 
 /* ---------- giri programmati: data, ritrovo, traccia e chi c'è ----------
    Un file JSON per gruppo in tracks/Giri EDT Nav/Giri programmati/ (piani-<gruppo>.json) e la traccia di ogni giro

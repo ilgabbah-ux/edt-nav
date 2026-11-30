@@ -1,8 +1,8 @@
 // EDT Nav: app sempre disponibile offline + mappe già viste salvate sul telefono
-const APP = 'edt-nav-app-v77';
+const APP = 'edt-nav-app-v78';
 const TILES = 'edt-nav-tiles-v1';
 const MAX_TILES = 8000; // mappe vettoriali e rilievo: qualche centinaio di MB al massimo
-const SHELL = ['./', './index.html', './mappa.js?v=23', './difficolta.js?v=24', './percorso.js?v=25', './musica.js?v=8', './profili/moto-off-facile.brf', './profili/moto-off-medio.brf', './profili/moto-off-hard.brf', './manifest.json', './icon-192.png', './icon-512.png',
+const SHELL = ['./', './index.html', './mappa.js?v=23', './difficolta.js?v=24', './percorso.js?v=26', './musica.js?v=8', './profili/moto-off-facile.brf', './profili/moto-off-medio.brf', './profili/moto-off-hard.brf', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css'];
 
@@ -48,4 +48,13 @@ self.addEventListener('fetch', e => {
     }
     return r;
   }).catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+});
+
+// tocco sull'avviso del giro: apro (o porto davanti) EDT Nav
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    return c ? c.focus() : self.clients.openWindow(self.registration.scope);
+  }));
 });

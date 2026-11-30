@@ -26,15 +26,15 @@
     ids[mode] = { id: j.profileid, at: Date.now() }; return j.profileid;
   }
 
-  async function routeBR(from, to, mode, vias) {
+  async function routeBR(from, to, mode, vias, ai) {
     // from/to/vias: [lat, lon]; i punti di passaggio vanno in mezzo
     const lonlats = [from].concat(vias || [], [to]).map(p => p[1].toFixed(6) + ',' + p[0].toFixed(6)).join('|');
     const isOff = !!FILES[mode];
     let profile = isOff ? await offProfile(mode) : 'car-fast';
     const ask = async (p) => {
       let r;
-      try { r = await timed(`${BR}?lonlats=${lonlats}&profile=${p}&alternativeidx=0&format=geojson`, null, 40000); }
-      catch (e) { r = await timed(`${BR}?lonlats=${lonlats}&profile=${p}&alternativeidx=0&format=geojson`, null, 40000); }
+      try { r = await timed(`${BR}?lonlats=${lonlats}&profile=${p}&alternativeidx=${ai || 0}&format=geojson`, null, 40000); }
+      catch (e) { r = await timed(`${BR}?lonlats=${lonlats}&profile=${p}&alternativeidx=${ai || 0}&format=geojson`, null, 40000); }
       const t = await r.text();
       if (!r.ok || t[0] !== '{') throw new Error(t.slice(0, 160) || ('HTTP ' + r.status));
       return JSON.parse(t);
@@ -110,7 +110,32 @@
     const out = j.map(x => { const parts = String(x.display_name || '').split(', '); const num = /^\d/.test(parts[0]) && parts[1]; return { name: x.name || (num ? parts[1] + ' ' + parts[0] : parts[0]) || 'Posto', where: parts.slice(num ? 2 : 1, num ? 4 : 3).join(', '), pt: [+x.lat, +x.lon] }; });
     if (!out.length) throw new Error('vuoto'); return out;
   }
+  // parole scritte attaccate o con un errore (es. "villarfocchiardo"): se nessun risultato contiene la parola,
+  // la cerco da sola come posto e, se trovo un nome che le somiglia (es. "Villar Focchiardo"), rifaccio la ricerca col nome giusto
+  const flat = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const STOP = /^(via|viale|vicolo|strada|piazza|corso|localita|borgata|frazione|regione|sentiero|rifugio|colle|monte|lago)$/;
+  function lev(a, b) { if (Math.abs(a.length - b.length) > 3) return 9; let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+  const hits = (res, w) => res.some(r => { const n = flat(r.name + r.where); return n.includes(w) || (w.length > 6 && lev(flat(r.name), w) <= 2); });
+  async function fixWords(q, near, res) {
+    const words = q.split(/\s+/).filter(w => w.length >= 6 && !/\d/.test(w) && !STOP.test(flat(w)) && !hits(res, flat(w)));
+    if (!words.length) return null;
+    let q2 = q, changed = false;
+    for (const w of words.slice(0, 2)) {
+      try { const alt = await photon(w, near);
+        const best = alt.map(r => r.name).find(n => n && n.toLowerCase() !== w.toLowerCase() && (flat(n) === flat(w) || lev(flat(n), flat(w)) <= Math.max(1, Math.floor(w.length / 6))));
+        if (best) { q2 = q2.replace(w, best); changed = true; } } catch (e) {}
+    }
+    if (!changed) return null;
+    try { const r2 = await Promise.any([photon(q2, near), nominatim(q2, near)]); return r2.length ? r2 : null; } catch (e) { return null; }
+  }
   async function search(q, near) {
+    let res;
+    try { res = await search1(q, near); } catch (e) { res = null; var err = e; }
+    if (navigator.onLine) { const fx = await fixWords(q, near, res || []); if (fx) return fx; }
+    if (res) return res; throw err;
+  }
+  async function search1(q, near) {
     try { return await Promise.any([photon(q, near), nominatim(q, near)]); }
     catch (e) {
       // se almeno un servizio ha risposto (anche con un errore), la rete c'è: niente risultati, non "serve la rete"
@@ -119,5 +144,5 @@
     }
   }
 
-  window.EDTROUTE = { route, search, warm: (m) => FILES[m] ? offProfile(m).catch(() => {}) : null };
+  window.EDTROUTE = { route, search, alt: (from, to, mode, vias) => routeBR(from, to, mode, vias, 1), warm: (m) => FILES[m] ? offProfile(m).catch(() => {}) : null };
 })();
