@@ -718,7 +718,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v80';
+const APPV='edt-nav-app-v81';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1673,6 +1673,15 @@ async function overpassQ(q){const ac=new AbortController(),to=setTimeout(()=>ac.
   const one=async u=>{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ac.signal});if(!r.ok)throw new Error(r.status);const j=await r.json();if(!j.elements)throw new Error('vuoto');return j.elements};
   try{const r=await Promise.any(OVP.map(one));ac.abort();return r}catch(e){return null}finally{clearTimeout(to)}}
 
+/* ---------- Android Auto: l'APK mostra sullo schermo dell'auto traccia, indicazione, gruppo e limite ---------- */
+var autoKey=null;
+setInterval(()=>{const sh=window.EDTShell;if(!sh||typeof sh.auto!=='function')return;
+  try{const t=gpx.find(x=>x.id===active&&x.vis&&x.pts.length>1),key=t?t.id+':'+t.pts.length:'',o={k:key};
+    if(key!==autoKey&&t){const st=Math.max(1,Math.ceil(t.pts.length/2500));o.pts=t.pts.filter((p,i)=>i%st===0||i===t.pts.length-1).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)])}
+    o.nav=$('navbar').classList.contains('on')?$('navtxt').innerText.replace(/\s+/g,' ').trim():'';
+    o.fr=Object.values(riders).map(r=>r.d).filter(d=>d&&d.lat!=null).map(d=>({n:String(d.n||'').slice(0,14),lat:+d.lat,lon:+d.lon,sos:!!d.sos}));
+    o.lim=typeof limNow==='number'&&!$('limit').hidden?limNow:0;
+    sh.auto(JSON.stringify(o));autoKey=key}catch(e){}},3000);
 /* ---------- traffico TomTom, autovelox e limiti di velocità ---------- */
 // chiave TomTom gratuita (Freemium, senza carta): funziona solo dal sito dell'app. Se finisce la quota gratis TomTom risponde "basta" e l'app spegne il traffico fino a domani: nessun costo.
 var TT_KEY='pgtu60yDA9iBky1n5BoQLRZCgCAjYsxn';
