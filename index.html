@@ -718,7 +718,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v82';
+const APPV='edt-nav-app-v83';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1708,7 +1708,7 @@ setInterval(()=>{const sh=window.EDTShell;if(!sh||typeof sh.auto!=='function')re
 /* ---------- traffico TomTom, autovelox e limiti di velocità ---------- */
 // chiave TomTom gratuita (Freemium, senza carta): funziona solo dal sito dell'app. Se finisce la quota gratis TomTom risponde "basta" e l'app spegne il traffico fino a domani: nessun costo.
 var TT_KEY='pgtu60yDA9iBky1n5BoQLRZCgCAjYsxn';
-var ttTiles=()=>[`ttraf://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?key=${TT_KEY}&tileSize=512&thickness=10&t=${Math.floor(Date.now()/6e5)}`];
+var ttTiles=()=>[`ttraf://api.tomtom.com/traffic/map/4/tile/flow/relative-delay/{z}/{x}/{y}.png?key=${TT_KEY}&tileSize=512&thickness=5&t=${Math.floor(Date.now()/6e5)}`];
 var dayKey=()=>new Date().toISOString().slice(0,10);
 var trafStop=store.get('edt_traf_off',''),trafRoad=true;
 // le tile del traffico passano da qui: ognuna si scarica una volta sola ogni 10 minuti, anche se la mappa in movimento la chiede e la lascia più volte (così non si spreca la quota gratis)
@@ -1719,8 +1719,8 @@ try{maplibregl.addProtocol('ttraf',async(params)=>{const u=params.url.replace('t
   return {data:await c}})}catch(e){}
 function trafWant(){return !!S.traffic&&trafStop!==dayKey()&&trafRoad}
 function trafAdd(){if(map.getSource('traffic'))return;
-  map.addSource('traffic',{type:'raster',tiles:ttTiles(),tileSize:512,minzoom:10,maxzoom:15,attribution:'Traffico © TomTom'});
-  map.addLayer({id:'traffic',type:'raster',source:'traffic',minzoom:10,layout:{visibility:trafWant()?'visible':'none'},paint:{'raster-opacity':.9,'raster-fade-duration':0}})}
+  map.addSource('traffic',{type:'raster',tiles:ttTiles(),tileSize:512,minzoom:10,maxzoom:16,attribution:'Traffico © TomTom'});
+  map.addLayer({id:'traffic',type:'raster',source:'traffic',minzoom:10,maxzoom:16,layout:{visibility:trafWant()?'visible':'none'},paint:{'raster-opacity':.85,'raster-fade-duration':0}})}
 function trafVis(){try{map.setLayoutProperty('traffic','visibility',trafWant()?'visible':'none')}catch(e){}}
 setInterval(()=>{const s=map.getSource('traffic');for(const k of ttCache.keys())if(!k.includes('&t='+Math.floor(Date.now()/6e5)))ttCache.delete(k);if(s&&s.setTiles&&trafWant()&&!document.hidden)s.setTiles(ttTiles())},6e5);
 map.on('error',e=>{if(e&&e.sourceId==='traffic'){const c=e.error&&e.error.status;if(c===429||c===403){if(trafStop!==dayKey()){trafStop=dayKey();store.set('edt_traf_off',trafStop);trafVis();toast('🚦 Traffico in pausa fino a domani (finita la quota gratuita)',4000)}}}});
@@ -2539,7 +2539,7 @@ function renderBases(){
 }
 $('baseList').onclick=e=>{const b=e.target.closest('.mapopt');if(!b)return;S.base=b.dataset.k;saveS();renderBases();buildLayers()};
 $('sHill').value=S.hill;$('sHill').onchange=()=>{S.hill=+$('sHill').value;saveS();buildLayers()};
-tog('sMtb','mtb',buildLayers);tog('sTraffic','traffic',()=>{trafVis();if(S.traffic)toast('🚦 Traffico attivo: si vede da zoom città in su',2500)});tog('sCams','cams',()=>{camDraw();limShow(null);if(S.cams){camLoad();limLoad()}});tog('sBars','bars',()=>{try{map.setLayoutProperty('bars','visibility',S.bars?'visible':'none')}catch(e){}});tog('sGrades','grades',refreshGrades);tog('sLabels','labels',buildLayers);tog('sBig','big',buildLayers);
+tog('sMtb','mtb',buildLayers);tog('sTraffic','traffic',()=>{trafVis();if(S.traffic)toast('🚦 Traffico attivo: si vede sulle strade quando la mappa è da città a paese (non da vicinissimo)',2800)});tog('sCams','cams',()=>{camDraw();limShow(null);if(S.cams){camLoad();limLoad()}});tog('sBars','bars',()=>{try{map.setLayoutProperty('bars','visibility',S.bars?'visible':'none')}catch(e){}});tog('sGrades','grades',refreshGrades);tog('sLabels','labels',buildLayers);tog('sBig','big',buildLayers);
 tog('sSaver','saver',applySaver);tog('sJbeep','jbeep',()=>{if(S.jbeep)jBeep(30)});tog('sDayContrast','dayContrast',applyTheme);tog('sElev','elev',()=>{elevKey='';elevUpdate()});tog('sGloves','gloves',()=>{applyTheme();toast(S.gloves?'🧤 Modalità guanti':'Modalità normale',1500)});tog('sCrash','crash',()=>{if(S.crash)motionStart()});tog('sAutoNight','autoNight',sunTick);seg('sTank','tank',true,()=>{fuelWarned=false;fuelCheck();fuelInfo();setAlerts();renderStats()});seg('sReserve','reserve',true,()=>{fuelCheck();setAlerts()});tog('sBackup','backup',()=>{bkInfo();backupNow(false)});applySaver(true);tog('sAutoZoom','autoZoom');seg('sTrackMode','trackMode',false,()=>{spoken={};updateNav()});tog('sVoice','voice',()=>{if(S.voice)say('Voce attiva')});tog('sTilt','tilt',()=>camera(true));tog('sTerrain','terrain',applyTerrain);tog('sContrast','contrast',applyTheme);
 seg('sOrient','orient',false,()=>{if(!canRotate&&S.orient==='heading')toast('Rotazione mappa non supportata su questo browser');orient()});
 seg('sResume','resume',true);
