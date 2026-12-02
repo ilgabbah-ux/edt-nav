@@ -152,6 +152,18 @@ public class MainActivity extends BridgeActivity {
             });
         }
 
+        /** Promemoria dei giri programmati (vedi Promemoria.java). */
+        @JavascriptInterface
+        public void promemoria(final String json) {
+            runOnUiThread(() -> {
+                if (!fromApp()) return;
+                Promemoria.programma(getApplicationContext(), json);
+            });
+        }
+
+        @JavascriptInterface
+        public boolean haPromemoria() { return true; }
+
         @JavascriptInterface
         public void askNotifications() {
             runOnUiThread(() -> {
