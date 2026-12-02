@@ -601,6 +601,9 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <h3>Ritrovo</h3>
   <div class="item" id="pfRv" style="grid-template-columns:12px 1fr"><div class="sw" style="background:var(--yellow)"></div><div class="empty" style="padding:0">Nessuno: scegline uno qui sotto</div></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="wide-btn" id="pfPick">🔍 Cerca o tocca la mappa</button><button class="wide-btn" id="pfHere">📍 Dove sono adesso</button></div>
+  <div class="form"><label class="wide">Fine giro (bar o arrivo, facoltativo)</label></div>
+  <div class="item" id="pfEnd" style="grid-template-columns:12px 1fr auto"></div>
+  <button class="wide-btn" id="pfEndPick">🍺 Cerca o tocca la mappa</button>
   <h3>Traccia del giro</h3>
   <div class="form"><label class="wide">Arriva da sola a tutti<select id="pfTrk"></select></label></div>
   <div class="form" style="margin-top:8px"><label class="wide">Nota (facoltativa)<input id="pfNote" maxlength="300" placeholder="Pieno prima di partire, pranzo al rifugio…"></label></div>
@@ -677,7 +680,9 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <div class="seg" id="rMode" style="width:100%;display:grid;grid-template-columns:1fr 1fr"><button data-v="fast" style="min-height:52px">⚡ Veloce asfalto</button><button data-v="off" style="min-height:52px">🟢 Off facile</button><button data-v="offm" style="min-height:52px">🟠 Off medio</button><button data-v="offh" style="min-height:52px">🔴 Off hard</button></div>
   <p class="hint" id="rModeHint"></p>
   <button class="wide-btn go" id="rGo">Calcola percorso</button>
+  <div style="display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0" id="rHomeBox"><button class="wide-btn" id="rHome" style="margin:0">🏠 Portami a casa</button></div>
   <button class="wide-btn go" id="rPlan" hidden>📅 Usa questo posto come ritrovo del giro</button>
+  <button class="wide-btn" id="rHomeSet" hidden>🏠 Salva questo posto come casa</button>
   <button class="wide-btn" id="rRally" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h12l-3 4 3 4H5"/></svg> Metti qui il ritrovo del gruppo</button>
   <p class="hint" id="rInfo"></p>
 </section>
@@ -702,7 +707,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v78';
+const APPV='edt-nav-app-v79';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -916,7 +921,7 @@ function refreshGpx(){
 }
 let gpxQ=false;function drawGpx(){if(gpxQ)return;gpxQ=true;requestAnimationFrame(()=>{gpxQ=false;refreshGpx()})}
 function saveGpx(){gpx.forEach(t=>{if(t._turnsFor!==t.pts){delete t._turns;t._turnsFor=t.pts}});store.set('edt_gpx',gpx.map(({_c,_turns,_turnsFor,_ni,alt,...t})=>t));store.set('edt_active',active)}
-async function loadFiles(files){
+async function loadFiles(files,quiet){
   let last=null,multi=0;const skip=[];
   for(const f of files){
     try{const txt=await f.text();
@@ -928,7 +933,7 @@ async function loadFiles(files){
       if(list.length>1){multi=list.length;}
     }catch(e){toast(f.name+': '+e.message,3000)}
   }
-  if(last){if(last.pts.length){active=last.id;if(S.grades)EDTGRADE.along(last.pts);if(!(navigator.connection&&navigator.connection.saveData))setTimeout(()=>downloadZone(last,true),2500);setTimeout(()=>fuelLoad(last,false),1200)}saveGpx();gpx.forEach(drawGpx);renderLists();fitTo(last);closeSheet();if(last.pts.length&&sharing&&crew.name){const tl=last;setTimeout(()=>ask('share','📤 Mandi «'+tl.name+'» a tutto il gruppo? Gli arriva da sola','Manda',()=>shareTrack(tl),'No',null),1500)}
+  if(last){if(last.pts.length){active=last.id;if(S.grades)EDTGRADE.along(last.pts);if(!(navigator.connection&&navigator.connection.saveData))setTimeout(()=>downloadZone(last,true),2500);setTimeout(()=>fuelLoad(last,false),1200)}saveGpx();gpx.forEach(drawGpx);renderLists();fitTo(last);closeSheet();if(!quiet&&last.pts.length&&sharing&&crew.name){const tl=last;setTimeout(()=>ask('share','📤 Mandi «'+tl.name+'» a tutto il gruppo? Gli arriva da sola','Manda',()=>shareTrack(tl),'No',null),1500)}
   toast((multi?'Nel file ci sono '+multi+' percorsi: li trovi tutti in Tracce, attiva quello che fai':'Traccia caricata: '+last.name)+(skip.length?' (saltato '+skip.join(', ')+': non è un GPX)':''),multi||skip.length?5000:2500);updateNav()}
 }
 $('loadBtn').onclick=()=>$('fileIn').click();
@@ -2011,8 +2016,12 @@ async function archLoad(){if(!bkKey())return archRender();if(!navigator.onLine){
   archRender()}
 async function archGet(x){toast('Scarico «'+x.name.replace(/\.gpx$/i,'')+'»…',2000);
   try{const j=await (await fetch(SERVER+'?'+new URLSearchParams({a:'xget',key:bkKey(),id:x.id}),{cache:'no-store'})).json();if(!j.ok)throw 0;
-    closeSheet();await loadFiles([new File([j.text],x.name.replace(/\.gpx$/i,'')+'.gpx',{type:'application/gpx+xml'})])}catch(e){toast('Traccia non scaricata: riprova',2500)}}
-$('archOpen').onclick=()=>{$('archKey').value=bkKey();showSheet('archSheet');archRender();archLoad()};
+    const pick=archPick;archPick=false;const before=new Set(gpx.map(t=>t.id));
+    closeSheet();await loadFiles([new File([j.text],x.name.replace(/\.gpx$/i,'')+'.gpx',{type:'application/gpx+xml'})],pick);
+    if(pick&&planDraft){const nt=gpx.filter(t=>!before.has(t.id)&&t.id!=='route');pfTrkFill(planDraft.id?plans.find(p=>p.id===planDraft.id):null,nt.length?nt[0].id:'');
+      if(!$('pfName').value.trim()&&nt.length)$('pfName').value=nt[0].name.slice(0,50);showSheet('planSheet');if(nt.length)toast('📍 Traccia «'+nt[0].name+'» pronta per il giro',2500)}}
+  catch(e){archPick=false;toast('Traccia non scaricata: riprova',2500)}}
+$('archOpen').onclick=()=>{archPick=false;$('archKey').value=bkKey();showSheet('archSheet');archRender();archLoad()};
 $('archKey').addEventListener('change',()=>{store.set('edt_bkkey',$('archKey').value.trim());$('bkKey').value=bkKey();arch=null;archLoad()});
 $('archQ').oninput=()=>{clearTimeout(archQT);archQT=setTimeout(archRender,200)};
 /* ---------- primo avvio guidato ---------- */
@@ -2160,7 +2169,7 @@ function setDest(d){
   dest=d;
   $('rDest').innerHTML=`<div class="sw" style="background:#e3261b"></div><div style="min-width:0"><div class="name">${esc(d.name)}</div><div class="meta">${esc(d.where||'')}${me?(d.where?' · ':'')+km(hav(me,d.pt))+' in linea d\'aria':''}</div></div>`;
   if(!destMk){const el=document.createElement('div');el.innerHTML='<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43C17 43 3 26 3 16a14 14 0 0 1 28 0c0 10-14 27-14 27z" fill="#e3261b" stroke="#111" stroke-width="3"/><circle cx="17" cy="16" r="5" fill="#ffd21f"/></svg>';destMk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(ll(d.pt)).addTo(map)}
-  destMk.setLngLat(ll(d.pt));$('rInfo').textContent='';const pk=planPick&&Date.now()-planPick<300000;$('rRally').hidden=!sharing||!!d.rider||pk;$('rPlan').hidden=!pk;
+  destMk.setLngLat(ll(d.pt));$('rInfo').textContent='';const pk=planPick&&Date.now()-planPick<300000;$('rRally').hidden=!sharing||!!d.rider||pk;$('rPlan').hidden=!pk;$('rPlan').textContent=planPickKind==='end'?'🍺 Usa questo posto come fine giro':'📅 Usa questo posto come ritrovo del giro';$('rHomeSet').hidden=pk||!!d.rider||d.name==='Casa';
 }
 $('findBtn').onclick=()=>$('routeOpen').click();
 $('routeOpen').onclick=()=>{paintMode();showSheet('routeSheet');EDTROUTE.warm(S.routeMode);setTimeout(()=>$('rQ').focus(),250)};
@@ -2243,6 +2252,15 @@ async function calcRoute(silent){
   finally{routing=false;$('rGo').textContent='Calcola percorso'}
 }
 $('rGo').onclick=()=>calcRoute(false);
+/* --- casa: si salva una volta (da dove sei o dal posto cercato), poi un tocco e calcola il rientro col tipo di strada scelto --- */
+function homeUI(){$('rHome').textContent=S.home?'🏠 Portami a casa'+(me?' · '+km(hav(me,S.home)):''):'🏠 Imposta casa'}
+$('rHome').onclick=()=>{
+  if(!S.home){if(dest&&dest.name!=='Casa'){S.home=[+dest.pt[0].toFixed(6),+dest.pt[1].toFixed(6)];saveS();homeUI();toast('🏠 Casa salvata: «'+(dest.name||'punto scelto')+'»',2500);return}
+    if(!me){toast('Cerca il tuo indirizzo qui sopra, poi premi di nuovo Imposta casa',3500);return}
+    ask('homeset','🏠 Salvo come casa il punto dove sei adesso?','Salva',()=>{S.home=[+me[0].toFixed(6),+me[1].toFixed(6)];saveS();homeUI();toast('🏠 Casa salvata',2000)},'No',()=>toast('Cerca il tuo indirizzo qui sopra, poi premi Imposta casa',3500));return}
+  setDest({name:'Casa',where:'',pt:S.home});calcRoute(false)};
+$('rHomeSet').onclick=()=>{if(!dest)return;S.home=[+dest.pt[0].toFixed(6),+dest.pt[1].toFixed(6)];saveS();homeUI();$('rHomeSet').hidden=true;toast('🏠 Casa salvata: «'+(dest.name||'punto scelto')+'»',2500)};
+$('routeOpen').addEventListener('click',()=>setTimeout(homeUI,50));
 /* --- strada alternativa: BRouter ne calcola una seconda; la mostro grigia tratteggiata e si sceglie con un tocco --- */
 let altGeo=null;
 function altClear(){altGeo=null;const t=gpx.find(x=>x.id==='route');if(t)t.alt=null;$('rcAlt').hidden=true;try{map.getSource('ralt')?.setData(EMPTY)}catch(e){}}
@@ -2491,15 +2509,36 @@ async function planSync(){
   renderPlans();setAlerts()}
 function planAlert(){const x=planNext();if(!x||x.when-Date.now()>7*864e5)return null;const today=planToday()===x;if(rec&&!today)return null;
   const dist=today&&me?' · ritrovo a '+km(hav(me,[x.rv.lat,x.rv.lon])):'';
-  return {id:'_plan'+x.id,plan:1,pid:x.id,ask:crew.name&&(x.ppl||{})[crew.name]==null&&!today,go:today&&!sharing&&x.when-Date.now()<3600e3,txt:`📅 ${today?'Oggi ':''}«${x.name}» · ${today?planWhen(x.when).replace(/^Oggi /,''):planWhen(x.when)} · ${planLeft(x.when)}${dist}`}}
+  const wx=planWx[x.id];
+  return {id:'_plan'+x.id,plan:1,pid:x.id,ask:crew.name&&(x.ppl||{})[crew.name]==null&&!today,go:today&&!sharing&&x.when-Date.now()<3600e3,txt:`📅 ${today?'Oggi ':''}«${x.name}» · ${today?planWhen(x.when).replace(/^Oggi /,''):planWhen(x.when)} · ${planLeft(x.when)}${dist}${wx?' · '+wx.icon+' '+wx.t+'°'+(wx.pp>=40?' 💧'+wx.pp+'%':''):''}`}}
+/* --- meteo al ritrovo per il giro (Open-Meteo, fino a 15 giorni prima) --- */
+const planWx=store.get('edt_plan_wx',{});
+const wxIcon=c=>c==null?'🌡️':c<=1?'☀️':c===2?'⛅':c===3?'☁️':c<=48?'🌫️':c<=67?'🌧️':c<=77?'🌨️':c<=82?'🌦️':'⛈️';
+async function planWxGet(x){
+  if(!navigator.onLine||x.when-Date.now()>15*864e5||x.when<Date.now()-2*3600e3)return planWx[x.id]||null;
+  const c=planWx[x.id];if(c&&Date.now()-c.at<3*3600e3&&c.when===x.when&&c.lat===x.rv.lat)return c;
+  try{const d=new Date(x.when),ds=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+    const q=new URLSearchParams({latitude:x.rv.lat,longitude:x.rv.lon,hourly:'temperature_2m,precipitation_probability,precipitation,wind_speed_10m,weather_code',timezone:'Europe/Rome',start_date:ds,end_date:ds});
+    const h=(await (await fetch('https://api.open-meteo.com/v1/forecast?'+q)).json()).hourly;if(!h)return c||null;
+    const k=Math.max(0,h.time.indexOf(ds+'T'+p2(d.getHours())+':00')),r=[k,Math.min(h.time.length-1,k+5)],sl=a=>a.slice(r[0],r[1]+1).filter(v=>v!=null);
+    const t=h.temperature_2m[k],pp=Math.max(0,...sl(h.precipitation_probability)),mm=sl(h.precipitation).reduce((a,b)=>a+b,0),wind=Math.max(0,...sl(h.wind_speed_10m)),code=h.weather_code[Math.min(r[1],k+2)];
+    const n={at:Date.now(),when:x.when,lat:x.rv.lat,t:Math.round(t),pp,mm:Math.round(mm*10)/10,wind:Math.round(wind),code,icon:wxIcon(code)};
+    n.sum=`${n.icon} ${n.t}°${pp>=20?' · pioggia '+pp+'%'+(n.mm>=1?' ('+n.mm+' mm)':''):' · niente pioggia'}${n.wind>=30?' · vento '+n.wind+' km/h':''}`;
+    // avviso se cambia di brutto rispetto all'ultima volta (pioggia che arriva o se ne va, 5 gradi di differenza)
+    if(c&&c.when===x.when&&((c.pp<50)!==(pp<50)||Math.abs(c.t-n.t)>=5)&&x.when>Date.now()){notify('🌦️ Meteo cambiato: '+x.name,n.sum,'wx-'+x.id);toast('🌦️ Meteo cambiato per «'+x.name+'»: '+n.sum,5000)}
+    planWx[x.id]=n;for(const id in planWx)if(!plans.find(p=>p.id===id))delete planWx[id];store.set('edt_plan_wx',planWx);return n}
+  catch(e){return c||null}}
+let planWxBusy=false;
+async function planWxAll(){if(planWxBusy)return;planWxBusy=true;try{for(const x of plans)await planWxGet(x)}finally{planWxBusy=false}renderPlans();setAlerts()}
+setInterval(planWxAll,30*60000);setTimeout(planWxAll,4000);
 function planWho(x){const y=[],n=[];for(const k in x.ppl||{})(x.ppl[k]?y:n).push(k);return {y,n}}
-function renderPlans(){const box=$('planList');if(!box)return;box.innerHTML='';
+function renderPlans(){apkSchedule();const box=$('planList');if(!box)return;box.innerHTML='';
   const ls=plans.filter(x=>x.when>Date.now()-8*3600e3);
   if(!ls.length){box.innerHTML='<div class="empty">Nessun giro in programma.</div>';return}
   ls.forEach(x=>{const w=planWho(x),mine=(x.ppl||{})[crew.name],el=document.createElement('div');el.className='plan';
     const dist=me?' · '+km(hav(me,[x.rv.lat,x.rv.lon]))+' da te':'';
     el.innerHTML=`<div class="pt">🏍️ ${esc(x.name)}</div><div class="pw">${esc(planWhen(x.when,true))} · ${esc(planLeft(x.when))}</div>
-      <div class="pm">🏁 Ritrovo: ${esc(x.rv.lbl||'punto sulla mappa')}${dist}<br>${x.trk?'📍 Traccia: '+esc(x.trk.name)+'<br>':''}${x.note?'📝 '+esc(x.note)+'<br>':''}👤 Organizza ${esc(x.by)}<br>✅ Ci sono (${w.y.length}): ${w.y.length?esc(w.y.join(', ')):'–'}${w.n.length?'<br>❌ Non ci sono: '+esc(w.n.join(', ')):''}</div>
+      <div class="pm">🏁 Ritrovo: ${esc(x.rv.lbl||'punto sulla mappa')}${dist}<br>${x.end?'🍺 Fine giro: '+esc(x.end.lbl||'punto sulla mappa')+'<br>':''}${x.trk?'📍 Traccia: '+esc(x.trk.name)+'<br>':''}${planWx[x.id]?'🌦️ Meteo previsto: '+esc(planWx[x.id].sum)+'<br>':''}${x.note?'📝 '+esc(x.note)+'<br>':''}👤 Organizza ${esc(x.by)}<br>✅ Ci sono (${w.y.length}): ${w.y.length?esc(w.y.join(', ')):'–'}${w.n.length?'<br>❌ Non ci sono: '+esc(w.n.join(', ')):''}</div>
       <div class="pb"><button data-a="y" class="${mine===1?'yes':''}">${mine===1?'✅ Ci sono':'Ci sono'}</button><button data-a="n" class="${mine===0?'no':''}">${mine===0?'❌ Non ci sono':'Non ci sono'}</button>
       <button data-a="cal">📅 Calendario</button><button data-a="go">🏁 Portami al ritrovo</button>
       <button data-a="wa">📲 Manda in chat</button><button data-a="ed">✎ Modifica</button></div>`;
@@ -2524,21 +2563,29 @@ function planCal(x){const z=d=>new Date(d).toISOString().replace(/[-:]/g,'').rep
   toast('Nel calendario metti il promemoria «1 giorno prima»',3500)}
 const planLink=x=>location.origin+location.pathname+'?giro='+encodeURIComponent(x.id)+'&g='+encodeURIComponent(crew.group);
 function planShare(x){const w=planWho(x);
-  const t=`📅 GIRO EDT: ${x.name}\n🗓️ ${planWhen(x.when,true)}\n🏁 Ritrovo: ${x.rv.lbl?x.rv.lbl+' ':''}https://maps.google.com/?q=${x.rv.lat},${x.rv.lon}\n${x.note?'📝 '+x.note+'\n':''}${w.y.length?'✅ Ci sono: '+w.y.join(', ')+'\n':''}\n👉 Tocca qui e premi «Ci sono»: ${planLink(x)}\n${x.trk?'La traccia vi arriva da sola 😏':''}\nTranquilli, è un giro easy 🍺`;
+  const t=`📅 GIRO EDT: ${x.name}\n🗓️ ${planWhen(x.when,true)}\n🏁 Ritrovo: ${x.rv.lbl?x.rv.lbl+' ':''}https://maps.google.com/?q=${x.rv.lat},${x.rv.lon}\n${x.end?'🍺 Fine giro: '+(x.end.lbl?x.end.lbl+' ':'')+'https://maps.google.com/?q='+x.end.lat+','+x.end.lon+'\n':''}${planWx[x.id]?'🌦️ Meteo previsto: '+planWx[x.id].sum+'\n':''}${x.note?'📝 '+x.note+'\n':''}${w.y.length?'✅ Ci sono: '+w.y.join(', ')+'\n':''}\n👉 Tocca qui e premi «Ci sono»: ${planLink(x)}\n${x.trk?'La traccia vi arriva da sola 😏':''}\nTranquilli, è un giro easy 🍺`;
   if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}
 // scheda per creare o modificare
 function planOpen(x){if(!needName())return;planDraft=x?{id:x.id,rv:Object.assign({},x.rv),trk:x.trk||null}:{rv:null};
   $('pfTitle').innerHTML=x?'Modifica il <em>giro</em>':'Programma un <em>giro</em>';$('pfName').value=x?x.name:'';$('pfNote').value=x?x.note||'':'';$('pfDel').hidden=!x;
   const d=x?new Date(x.when):(()=>{const t=new Date();t.setDate(t.getDate()+((7-t.getDay())%7||7));t.setHours(8,30,0,0);return t})();
   $('pfDay').value=d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());$('pfTime').value=p2(d.getHours())+':'+p2(d.getMinutes());
-  const sel=$('pfTrk'),ts=gpx.filter(t=>t.id!=='route'&&t.pts.length>1&&!t.id.startsWith('pl_'));
-  sel.innerHTML=(x&&x.trk?'<option value="=">Tieni «'+esc(x.trk.name)+'»</option>':'')+'<option value="">Nessuna traccia</option>'+ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('');
-  sel.value=x&&x.trk?'=':(ts.find(t=>t.id===active)?active:'');pfRvUI();showSheet('planSheet')}
-function pfRvUI(){const r=planDraft&&planDraft.rv;$('pfRv').innerHTML=r?`<div class="sw" style="background:var(--yellow)"></div><div style="min-width:0"><div class="name">${esc(r.lbl||'Punto sulla mappa')}</div><div class="meta">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${me?' · '+km(hav(me,[r.lat,r.lon]))+' da te':''}</div></div>`:'<div class="sw" style="background:var(--yellow)"></div><div class="empty" style="padding:0">Nessuno: scegline uno qui sotto</div>'}
+  pfTrkFill(x,x&&x.trk?'=':(gpx.find(t=>t.id===active)?active:''));planDraft.end=x&&x.end?Object.assign({},x.end):null;pfRvUI();showSheet('planSheet')}
+function pfTrkFill(x,val){const sel=$('pfTrk'),ts=gpx.filter(t=>t.id!=='route'&&t.pts.length>1&&!t.id.startsWith('pl_'));
+  sel.innerHTML=(x&&x.trk?'<option value="=">Tieni «'+esc(x.trk.name)+'»</option>':'')+'<option value="">Nessuna traccia</option>'+ts.map(t=>'<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>').join('')+'<option value="@arch">📂 Scegli dall\'archivio EDT…</option>';
+  sel.value=ts.find(t=>t.id===val)||val==='='&&x&&x.trk?val:'';sel.dataset.prev=sel.value}
+let archPick=false;
+$('pfTrk').addEventListener('change',e=>{const sel=e.target;if(sel.value!=='@arch'){sel.dataset.prev=sel.value;return}
+  sel.value=sel.dataset.prev||'';archPick=true;$('archKey').value=bkKey();showSheet('archSheet');archRender();archLoad();toast('Tocca la traccia da usare per il giro',2500)});
+function pfEndUI(){const r=planDraft&&planDraft.end;$('pfEnd').innerHTML=r?`<div class="sw" style="background:#ff8a1f"></div><div style="min-width:0"><div class="name">🍺 ${esc(r.lbl||'Punto sulla mappa')}</div><div class="meta">Alla fine tutti ricevono la strada fino a qui</div></div><button class="mini" id="pfEndDel">✕</button>`:'<div class="sw" style="background:#555"></div><div class="empty" style="padding:0">Nessuno</div><span></span>';
+  const d=$('pfEndDel');if(d)d.onclick=()=>{planDraft.end=null;planDraft.noend=1;pfEndUI()}}
+function pfRvUI(){pfEndUI();const r=planDraft&&planDraft.rv;$('pfRv').innerHTML=r?`<div class="sw" style="background:var(--yellow)"></div><div style="min-width:0"><div class="name">${esc(r.lbl||'Punto sulla mappa')}</div><div class="meta">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}${me?' · '+km(hav(me,[r.lat,r.lon]))+' da te':''}</div></div>`:'<div class="sw" style="background:var(--yellow)"></div><div class="empty" style="padding:0">Nessuno: scegline uno qui sotto</div>'}
 $('planNew').onclick=()=>planOpen(null);
 $('pfHere').onclick=()=>{if(!me){toast('Aspetto il GPS…',2000);return}planDraft.rv={lat:+me[0].toFixed(6),lon:+me[1].toFixed(6),lbl:'Dove ero quando l\'ho programmato'};pfRvUI()};
-$('pfPick').onclick=()=>{planPick=Date.now();$('routeOpen').click();toast('Cerca il posto o chiudi e tieni premuto sulla mappa',3000)};
-$('rPlan').onclick=()=>{if(!dest||!planDraft)return;planDraft.rv={lat:+dest.pt[0].toFixed(6),lon:+dest.pt[1].toFixed(6),lbl:(()=>{const n=String(dest.name||'').replace(/^Punto sulla mappa$/,''),w=String(dest.where||'');return (n+(w&&/^\p{L}/u.test(w)?(n?' · ':'')+w:'')).slice(0,60)})()};
+let planPickKind='rv';
+$('pfEndPick').onclick=()=>{planPickKind='end';planPick=Date.now();$('routeOpen').click();toast('Cerca il bar o chiudi e tieni premuto sulla mappa',3000)};
+$('pfPick').onclick=()=>{planPickKind='rv';planPick=Date.now();$('routeOpen').click();toast('Cerca il posto o chiudi e tieni premuto sulla mappa',3000)};
+$('rPlan').onclick=()=>{if(!dest||!planDraft)return;planDraft[planPickKind==='end'?'end':'rv']={lat:+dest.pt[0].toFixed(6),lon:+dest.pt[1].toFixed(6),lbl:(()=>{const n=String(dest.name||'').replace(/^Punto sulla mappa$/,''),w=String(dest.where||'');return (n+(w&&/^\p{L}/u.test(w)?(n?' · ':'')+w:'')).slice(0,60)})()};
   planPick=0;$('rPlan').hidden=true;if(destMk){destMk.remove();destMk=null}dest=null;pfRvUI();showSheet('planSheet')};
 $('pfSave').onclick=async()=>{const name=$('pfName').value.trim(),[Y,M,D]=$('pfDay').value.split('-').map(Number),[h,m]=($('pfTime').value||'08:30').split(':').map(Number);
   if(!name){toast('Dai un nome al giro',2000);$('pfName').focus();return}
@@ -2547,6 +2594,7 @@ $('pfSave').onclick=async()=>{const name=$('pfName').value.trim(),[Y,M,D]=$('pfD
   if(!planDraft.rv){toast('Scegli il ritrovo',2000);return}
   if(!navigator.onLine){toast('Serve la rete per mandarlo al gruppo',2500);return}
   const b={a:'pset',id:planDraft.id||'',name,when,lat:planDraft.rv.lat,lon:planDraft.rv.lon,lbl:planDraft.rv.lbl||'',note:$('pfNote').value.trim()},tv=$('pfTrk').value;
+  if(planDraft.end){b.elat=planDraft.end.lat;b.elon=planDraft.end.lon;b.elbl=planDraft.end.lbl||''}else if(planDraft.noend)b.noend=1;
   if(tv&&tv!=='='){const t=gpx.find(g=>g.id===tv);if(t){Object.assign(b,trkEncode(t));b.tname=t.name}}else if(!tv)b.notrk=1;
   $('pfSave').disabled=true;toast('📅 Mando il giro al gruppo…',3000);
   try{const j=await planPost(b);if(!j.ok)throw new Error(j.error);plans=plans.filter(x=>x.id!==j.plan.id).concat(j.plan).sort((a,c)=>a.when-c.when);store.set('edt_plans',plans);
@@ -2565,9 +2613,9 @@ async function invOpen(){
   planAt=0;planBusy=false;await planFetch(true);
   const x=plans.find(p=>p.id===INV.id);use('invito');
   if(!x){toast('Questo giro non c\'è più o è già passato',3500);openSheet('gruppo');return}
-  invX=x;const w=planWho(x);
+  invX=x;await planWxGet(x);const w=planWho(x);
   $('invBody').innerHTML=`<div class="plan" style="margin-top:0"><div class="pt">🏍️ ${esc(x.name)}</div><div class="pw">${esc(planWhen(x.when,true))} · ${esc(planLeft(x.when))}</div>
-    <div class="pm">🏁 Ritrovo: ${esc(x.rv.lbl||'punto sulla mappa')}${x.note?'<br>📝 '+esc(x.note):''}${x.trk?'<br>🧭 Traccia: '+esc(x.trk.name)+' (ti arriva da sola)':''}${w.y.length?'<br>✅ Ci sono: '+esc(w.y.join(', ')):''}</div></div>`;
+    <div class="pm">🏁 Ritrovo: ${esc(x.rv.lbl||'punto sulla mappa')}${x.end?'<br>🍺 Fine giro: '+esc(x.end.lbl||'punto sulla mappa'):''}${planWx[x.id]?'<br>🌦️ Meteo previsto: '+esc(planWx[x.id].sum):''}${x.note?'<br>📝 '+esc(x.note):''}${x.trk?'<br>🧭 Traccia: '+esc(x.trk.name)+' (ti arriva da sola)':''}${w.y.length?'<br>✅ Ci sono: '+esc(w.y.join(', ')):''}</div></div>`;
   $('invNameBox').hidden=!!crew.name;$('invName').value='';showSheet('invSheet');
   try{map.easeTo({center:[x.rv.lon,x.rv.lat],zoom:13,duration:800})}catch(e){}
 }
@@ -2590,7 +2638,7 @@ function planRemind(){
   const now=Date.now();
   for(const x of plans){const mine=(x.ppl||{})[crew.name];if(mine===0)continue;
     const eve=new Date(x.when);eve.setDate(eve.getDate()-1);eve.setHours(19,0,0,0);
-    const slots=[['e',eve.getTime(),x.when-3*3600e3,`Domani giro: ${x.name}`,`${planWhen(x.when,true)} · ritrovo ${x.rv.lbl||'sulla mappa'}${mine==null?' · ci sei?':''}`],
+    const slots=[['e',eve.getTime(),x.when-3*3600e3,`Domani giro: ${x.name}`,`${planWhen(x.when,true)} · ritrovo ${x.rv.lbl||'sulla mappa'}${planWx[x.id]?' · '+planWx[x.id].sum:''}${mine==null?' · ci sei?':''}`],
                  ['h',x.when-3600e3,x.when,`Tra poco si parte: ${x.name}`,`Ritrovo ${x.rv.lbl||'sulla mappa'}${me?' a '+km(hav(me,[x.rv.lat,x.rv.lon])):''} · apri EDT Nav e premi Parto`]];
     for(const [k,from,to,t,b] of slots){const key=x.id+k;if(planRem[key]||now<from||now>to)continue;
       planRem[key]=1;store.set('edt_plan_rem',planRem);
@@ -2600,6 +2648,25 @@ function planRemind(){
       else toast('📅 '+t,4000)}}
 }
 setInterval(planRemind,60000);setTimeout(planRemind,6000);
+/* --- nell'app Android (APK 1.1): i promemoria diventano sveglie del telefono, che arrivano anche ad app chiusa --- */
+var apkT=0;
+function apkSchedule(){clearTimeout(apkT);apkT=setTimeout(()=>{
+  try{const sh=window.EDTShell;if(!sh||typeof sh.haPromemoria!=='function')return;const now=Date.now(),l=[];
+    for(const x of plans){const mine=(x.ppl||{})[crew.name],wx=planWx[x.id];if(mine===0||x.when<now)continue;
+      const eve=new Date(x.when);eve.setDate(eve.getDate()-1);eve.setHours(19,0,0,0);
+      if(eve.getTime()>now&&eve.getTime()<x.when-3*3600e3)l.push({id:x.id+'e',at:eve.getTime(),title:'📅 Domani giro: '+x.name,body:planWhen(x.when,true)+' · ritrovo '+(x.rv.lbl||'sulla mappa')+(wx?' · '+wx.sum:'')+(mine==null?' · ci sei? Apri EDT Nav e premi Ci sono':'')});
+      if(x.when-3600e3>now)l.push({id:x.id+'h',at:x.when-3600e3,title:'🏍️ Tra un\'ora si parte: '+x.name,body:'Ritrovo '+(x.rv.lbl||'sulla mappa')+' · apri EDT Nav e premi Parto, così il gruppo ti vede'})}
+    sh.promemoria(JSON.stringify(l))}catch(e){}},1500)}
+/* --- fine giro: quando alla traccia del giro mancano 3 km (o dopo 4 ore dalla partenza) propongo la strada fino al bar --- */
+function planEndCheck(){
+  const now=Date.now();
+  for(const x of plans){if(!x.end||now<x.when||now>x.when+12*3600e3||planRem[x.id+'f'])continue;
+    const t=gpx.find(g=>g.id==='pl_'+x.id),near=t&&active===t.id&&st.left>0&&st.left<3000;
+    if(!near&&!(now>x.when+4*3600e3&&(rec||sharing)))continue;
+    planRem[x.id+'f']=1;store.set('edt_plan_rem',planRem);
+    ask('pend'+x.id,'🍺 Fine giro: '+(x.end.lbl||'il bar')+'. Ti porto lì?','Portami',()=>{setDest({name:'🍺 '+(x.end.lbl||'Fine giro'),where:x.name,pt:[x.end.lat,x.end.lon]});calcRoute(false)},'No',null)}
+}
+setInterval(planEndCheck,30000);
 setInterval(()=>{planFetch(false);if(document.visibilityState==='visible'){renderPlans();if(!rally||rally.plan)setRally(planRally())}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')planFetch(false)});
 window.addEventListener('online',()=>planFetch(true));

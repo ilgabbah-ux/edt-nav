@@ -266,6 +266,9 @@ function planSet(b) {
     if (!x) { if (list.length >= 30) return { ok: false, error: 'troppi' }; x = { id: 'P' + now.toString(36) + Math.floor(Math.random() * 1296).toString(36), by: who, ppl: {}, t: now }; x.ppl[who] = 1; list.push(x); }
     x.name = name; x.when = when; x.rv = { lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, lbl: txt(b.lbl, 60) };
     x.note = txt(b.note, 300); x.ed = who; x.u = now;
+    var el = num(b.elat), eo = num(b.elon);
+    if (el !== null && eo !== null && Math.abs(el) <= 90 && Math.abs(eo) <= 180) x.end = { lat: Math.round(el * 1e6) / 1e6, lon: Math.round(eo * 1e6) / 1e6, lbl: txt(b.elbl, 60) };
+    else if (b.noend) delete x.end;
     var pts = String(b.pts || '');
     if (pts.length > 20 && pts.length < 900000) {
       planTrash(x.id); planDir().createFile('trk-' + x.id + '.txt', pts + '\n' + String(b.w || '').slice(0, 90000), 'text/plain');
