@@ -373,6 +373,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
 <div id="player" aria-label="Lettore musica"><div class="pt"><b id="pTitle">—</b><small id="pArtist"></small></div><button id="pPrev" aria-label="Precedente">⏮</button><button id="pPlay" aria-label="Play o pausa">▶</button><button id="pNext" aria-label="Successiva">⏭</button><button id="pStop" aria-label="Chiudi la musica">✕</button></div>
 <section class="sheet" id="musicSheet" aria-label="Musica">
   <div class="sheet-h"><h2>Musica <em>in sella</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+ <button class="wide-btn go" id="radioBtn" style="margin:0 0 10px">📻 Radio EDT · in diretta</button>
   <div class="seg" id="mTab" style="width:100%;display:grid;grid-template-columns:1fr 1fr 1fr"><button data-v="g">🤘 Il GaBbAH</button><button data-v="m">📱 I miei brani</button><button data-v="s">🎧 Streaming</button></div>
   <div id="mG" style="margin-top:12px">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="wide-btn go" id="gAll" style="margin:0">▶ Tutte</button><button class="wide-btn" id="gShuf" style="margin:0">🔀 Casuale</button></div>
@@ -711,14 +712,14 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
 <script src="mappa.js?v=23"></script>
 <script src="difficolta.js?v=24"></script>
 <script src="percorso.js?v=26"></script>
-<script src="musica.js?v=8"></script>
+<script src="musica.js?v=9"></script>
 <script>
 // errori dell'app, per allegarli alle segnalazioni
 window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs.push(new Date().toTimeString().slice(0,8)+' '+e.message+' @'+(e.lineno||''));_errs=_errs.slice(-30)});
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v83';
+const APPV='edt-nav-app-v84';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -2468,6 +2469,8 @@ function mUi(){
   const c=EDTMUSIC.current(),pl=EDTMUSIC.playing();
   $('player').classList.toggle('on',!!c);$('musicBtn').classList.toggle('on',pl);
   if(c){$('pTitle').textContent=c.title;$('pArtist').textContent=c.artist||'';$('pPlay').textContent=pl?'⏸':'▶'}
+  const rd=!!(c&&c.radio);$('pPrev').hidden=rd;$('pNext').hidden=rd;
+  $('radioBtn').textContent=rd?(pl?'📻 In onda: '+c.title:'📻 Radio EDT · in pausa (tocca per riprendere)'):'📻 Radio EDT · in diretta';
   document.querySelectorAll('.song').forEach(el=>el.classList.toggle('now',!!c&&el.dataset.id===c.id));
 }
 EDTMUSIC.onUi(mUi);
@@ -2475,6 +2478,7 @@ function mTab(v){$('mTab').querySelectorAll('button').forEach(b=>b.classList.tog
 $('mTab').onclick=e=>{const b=e.target.closest('button');if(b)mTab(b.dataset.v)};
 $('gList').innerHTML=EDTMUSIC.GABBAH.map((t,i)=>`<button class="song" data-id="${t.id}" data-i="${i}"><div><b>${esc(t.title)}</b><small>Il GaBbAH</small></div><span>▶</span></button>`).join('');
 $('gList').onclick=e=>{const b=e.target.closest('.song');if(b)EDTMUSIC.playList(EDTMUSIC.GABBAH,+b.dataset.i,false)};
+$('radioBtn').onclick=()=>{if(EDTMUSIC.isRadio()){EDTMUSIC.toggle();return}EDTMUSIC.radio();toast('📻 Radio EDT: ti sintonizzo sulla diretta',1800)};
 $('gAll').onclick=()=>EDTMUSIC.playList(EDTMUSIC.GABBAH,0,false);
 $('gShuf').onclick=()=>EDTMUSIC.playList(EDTMUSIC.GABBAH,null,true);
 let mine=[];

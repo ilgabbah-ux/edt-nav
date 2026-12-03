@@ -49,10 +49,63 @@
     }
     onUi();
   }
-  function next() { if (!queue.length) return; playAt(shuffle ? Math.floor(Math.random() * queue.length) : idx + 1); }
-  function prev() { if (audio.currentTime > 4) { audio.currentTime = 0; return; } playAt(idx - 1); }
-  function toggle() { if (!queue.length) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); onUi(); }
-  audio.addEventListener('ended', next);
+  // --- Radio EDT in diretta: stesso palinsesto del sito della radio, tutti sentono lo stesso pezzo nello stesso momento ---
+  const RB = '../radio-edt/';
+  const R = { on: false, days: new Map(), tl: [], ci: -1, title: '', tries: 0 };
+  const romeDate = ms => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(new Date(ms));
+  const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  async function rDay(d) {
+    if (R.days.has(d)) return true;
+    for (let k = 0; k <= 28; k += 7) {
+      const f = addDays(d, -k);
+      try {
+        const r = await fetch(RB + 'pal/' + f + '.json', { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json();
+        if (k) { const sh = new Date(d + 'T12:00:00Z') - new Date(f + 'T12:00:00Z'); j.hours.forEach(h => h.t += sh); }   // giorno mancante: riuso la settimana prima
+        R.days.set(d, j); rBuild(); return true;
+      } catch (e) { }
+    }
+    return false;
+  }
+  function rBuild() {
+    const a = [];
+    for (const d of [...R.days.keys()].sort()) for (const H of R.days.get(d).hours) {
+      let t = H.t;
+      H.items.forEach((it, i) => { const len = (it.length > 4 ? it[4] : it[1]) * 1000, en = i === H.items.length - 1 ? H.t + H.len * 1000 : t + len; a.push({ id: it[0], title: it[2], kind: it[3], cut: it.length > 4 ? it[4] : null, st: t, en }); t = en; });
+    }
+    R.tl = a;
+  }
+  function rIdx(ms) { const T = R.tl; let lo = 0, hi = T.length - 1; if (!T.length || ms < T[0].st || ms >= T[hi].en) return -1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m].st <= ms) lo = m; else hi = m - 1; } return lo; }
+  const rUrl = it => RB + (it.id.includes('/') ? it.id : 'lib/' + it.id + '.m4a');
+  function rMeta() {
+    const it = R.tl[R.ci]; R.title = it ? (it.kind === 'song' ? it.title : it.kind === 'pub' ? 'Pubblicità' : it.title) : 'Radio EDT';
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: R.title, artist: 'Radio EDT · in diretta', album: 'Radio EDT', artwork: [{ src: RB + 'thumb.jpg', sizes: '512x512', type: 'image/jpeg' }] });
+    onUi();
+  }
+  function rPlayAt(ci, seek) {
+    const it = R.tl[ci]; if (!it) { rTune(); return; }
+    R.ci = ci; freeUrls(); audio.src = rUrl(it); rMeta();
+    const go = () => { const off = (Date.now() - it.st) / 1000; if (seek || off > 3) { try { audio.currentTime = Math.max(0, off); } catch (e) { } } audio.play().then(() => { R.tries = 0; }).catch(() => { }); };
+    audio.addEventListener('loadedmetadata', go, { once: true }); audio.load();
+    const n = Date.now(), d = romeDate(n); if (it.en > R.tl[R.tl.length - 1].en - 3 * 3600e3) rDay(addDays(d, 1));
+  }
+  async function rTune() {
+    if (!R.on) return;
+    const now = Date.now(), ok = await rDay(romeDate(now)); if (!R.on) return;
+    const ci = ok ? rIdx(now) : -1;
+    if (ci < 0) { R.title = 'Segnale perso… riprovo'; onUi(); setTimeout(rTune, Math.min(30000, 5000 * ++R.tries)); return; }
+    rPlayAt(ci, true);
+  }
+  function rStart() { queue = []; idx = -1; R.on = true; R.title = 'Sintonizzo…'; onUi(); rTune(); }
+  function rStop() { R.on = false; R.ci = -1; }
+  audio.addEventListener('timeupdate', () => { if (!R.on) return; const it = R.tl[R.ci]; if (it && it.cut != null && audio.currentTime >= it.cut - 0.05) rPlayAt(R.ci + 1, false); });
+  audio.addEventListener('error', () => { if (R.on && audio.src) setTimeout(() => R.on && rPlayAt(R.ci + 1, false), 800); });   // pezzo mancante: passo al successivo
+
+  function next() { if (R.on) return; if (!queue.length) return; playAt(shuffle ? Math.floor(Math.random() * queue.length) : idx + 1); }
+  function prev() { if (R.on) return; if (audio.currentTime > 4) { audio.currentTime = 0; return; } playAt(idx - 1); }
+  function toggle() {
+    if (R.on) { if (audio.paused) rTune(); else audio.pause(); onUi(); return; }   // in diretta: riprendendo torna al punto giusto del palinsesto
+    if (!queue.length) return; if (audio.paused) audio.play().catch(() => {}); else audio.pause(); onUi(); }
+  audio.addEventListener('ended', () => { if (R.on) rPlayAt(R.ci + 1, false); else next(); });
   audio.addEventListener('play', () => onUi()); audio.addEventListener('pause', () => onUi());
   if ('mediaSession' in navigator) {
     navigator.mediaSession.setActionHandler('play', toggle); navigator.mediaSession.setActionHandler('pause', toggle);
@@ -61,12 +114,13 @@
 
   window.EDTMUSIC = {
     GABBAH, audio,
-    playList(list, start, shuf) { queue = list.slice(); shuffle = !!shuf; playAt(start != null ? start : (shuffle ? Math.floor(Math.random() * queue.length) : 0)); },
+    playList(list, start, shuf) { rStop(); queue = list.slice(); shuffle = !!shuf; playAt(start != null ? start : (shuffle ? Math.floor(Math.random() * queue.length) : 0)); },
     toggle, next, prev,
-    current() { return idx >= 0 ? queue[idx] : null; },
+    current() { return R.on ? { id: 'radio', title: R.title || 'Radio EDT', artist: 'Radio EDT · in diretta', radio: true } : idx >= 0 ? queue[idx] : null; },
+    radio: rStart, isRadio: () => R.on,
     playing() { return !audio.paused && !!audio.src; },
     setShuffle(v) { shuffle = v; }, shuffle: () => shuffle,
-    stop() { audio.pause(); queue = []; idx = -1; freeUrls(); audio.removeAttribute('src'); onUi(); },
+    stop() { rStop(); audio.pause(); queue = []; idx = -1; freeUrls(); audio.removeAttribute('src'); onUi(); },
     // abbassa la musica mentre parla il navigatore
     duck(on) { audio.volume = on ? 0.25 : 1; },
     async addFiles(files) {
