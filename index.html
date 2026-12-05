@@ -2258,7 +2258,7 @@ function renderReady(){
 $('readyOpen').onclick=()=>{startGPS();rainCheck().then(()=>{if($('readySheet').classList.contains('open'))renderReady()});renderReady();showSheet('readySheet');setTimeout(()=>{if($('readySheet').classList.contains('open'))renderReady()},3000)};
 /* ---------- telefono bloccato: il gruppo non ti vede e il giro non registra ---------- */
 let hiddenAt=null,lockAlertTxt=null,lockTipShown=false;
-function lockTip(){if(lockTipShown)return;lockTipShown=true;setTimeout(()=>toast('📱 Tieni lo schermo acceso: col telefono bloccato il gruppo non ti vede',3800),2600)}
+function lockTip(){if(lockTipShown||window.Capacitor)return;lockTipShown=true;setTimeout(()=>toast('📱 Tieni lo schermo acceso: col telefono bloccato il gruppo non ti vede',3800),2600)}
 function lockAlert(){return lockAlertTxt?{id:'_lock',lock:1,txt:lockAlertTxt}:null}
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(sharing||rec)hiddenAt=Date.now();return}
