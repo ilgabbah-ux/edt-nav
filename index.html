@@ -37,7 +37,7 @@ html,body{position:fixed;inset:0;width:100%;touch-action:none}
   background:linear-gradient(var(--bg) 70%,rgba(13,13,12,0));pointer-events:none}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 8px;min-width:0}
-.stat b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(24px,7.5vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(24px,7.5vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .stat small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .stat b.l5{font-size:clamp(20px,6vw,32px)}.stat b.l7{font-size:clamp(16px,4.6vw,26px)}
 .stat b i{font-style:normal;font-size:.5em;color:var(--muted);margin-left:2px}
@@ -720,7 +720,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v87';
+const APPV='edt-nav-app-v88';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -2527,8 +2527,13 @@ function buildStats(){
   const cards=S.cards.filter(k=>k!=='none'&&CARDS[k]);
   document.documentElement.style.setProperty('--cards',Math.max(1,cards.length));
   $('stats').innerHTML=cards.map((k,i)=>`<div class="stat"><small>${CARDS[k].l}${i===cards.length-1?' <span id="gpsdot" style="display:inline-block;vertical-align:middle;width:8px;height:8px"></span>':''}</small><b data-k="${k}">${CARDS[k].v()}</b></div>`).join('');
+  requestAnimationFrame(fitStats);
 }
-function renderStats(){document.querySelectorAll('#stats b[data-k]').forEach(b=>{const v=String(CARDS[b.dataset.k].v());if(b.innerHTML!==v){b.innerHTML=v;const n=[...b.textContent].length;b.classList.toggle('l5',n>=5&&n<7);b.classList.toggle('l7',n>=7)}})}
+// il numero si rimpicciolisce finché sta tutto nel riquadro (mai più "3:..." o "37...")
+function fitStat(b){b.style.fontSize='';const w=b.clientWidth;if(!w)return;const sw=b.scrollWidth;if(sw>w)b.style.fontSize=Math.max(12,Math.floor(parseFloat(getComputedStyle(b).fontSize)*w/sw*.96))+'px';b._n=[...b.textContent].length}
+function fitStats(){document.querySelectorAll('#stats b[data-k]').forEach(fitStat)}
+function renderStats(){document.querySelectorAll('#stats b[data-k]').forEach(b=>{const v=String(CARDS[b.dataset.k].v());if(b.innerHTML!==v){b.innerHTML=v;const n=[...b.textContent].length;b.classList.toggle('l5',n>=5&&n<7);b.classList.toggle('l7',n>=7);if(n!==b._n)fitStat(b)}})}
+addEventListener('resize',()=>setTimeout(fitStats,200));document.fonts&&document.fonts.ready.then(fitStats);
 setInterval(renderStats,1000);
 setInterval(()=>{if(follow&&me&&!raf&&padNow&&padGap(padNow,camPad())>1)raf=requestAnimationFrame(frame)},1500);
 
