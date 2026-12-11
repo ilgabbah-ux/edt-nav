@@ -666,6 +666,14 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <button class="wide-btn go" id="awakeYes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg> Sì, tienilo acceso durante il giro</button>
   <button class="wide-btn" id="awakeNo">No, lo gestisco io</button>
 </section>
+<section class="sheet" id="gpsSheet" aria-label="Uso della posizione">
+  <div class="sheet-h"><h2>Uso della <em>posizione</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+  <p style="margin:0 0 8px;line-height:1.45">EDT Nav usa la <b>posizione GPS</b> del telefono per mostrarti sulla mappa, seguire la traccia, registrare il giro, darti le indicazioni a voce e, se lo attivi tu, far vedere al tuo gruppo dove sei.</p>
+  <p style="margin:0 0 8px;line-height:1.45">Durante un giro in registrazione, la condivisione col gruppo, "Naviga verso" o una traccia attiva, <b>EDT Nav raccoglie la posizione anche quando l'app è chiusa o lo schermo è spento</b>, con una notifica fissa sempre visibile. Quando non stai facendo niente di questo, in background il GPS si spegne.</p>
+  <p class="hint" style="margin-top:0">La posizione resta sul telefono. Va al server di EDT Nav solo se condividi la posizione col tuo gruppo: la vedono solo i membri del gruppo e si cancella da sola entro 6 ore. Non la vendiamo e non la usiamo per pubblicità. <a href="privacy.html" target="_blank" rel="noopener" style="color:inherit">Informativa privacy</a></p>
+  <button class="wide-btn go" id="gpsYes">Ho capito, continua</button>
+  <button class="wide-btn" id="gpsNo">No grazie</button>
+</section>
 <section class="sheet" id="readySheet" aria-label="Pronto per il giro">
   <div class="sheet-h"><h2>Pronto per il <em>giro?</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
   <p class="hint" style="margin-top:0">Controlla tutto prima di partire. Se c'è qualcosa in giallo, sistemalo col tasto a destra.</p>
@@ -720,7 +728,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v88';
+const APPV='edt-nav-app-v89';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1102,6 +1110,7 @@ let gpsAt=0,gpsWarnAt=0;
 function startGPS(){
   if(watchId!=null)return;
   if(!navigator.geolocation){toast('GPS non disponibile su questo dispositivo');return}
+  if(!gpsOk()){askGps();return}
   watchId=navigator.geolocation.watchPosition(onPos,err=>{
     if(err.code===1){gdot('');watchId=null;toast('Permetti la posizione al browser per usare il GPS',3000);return}
     // da fermo o nel bosco il GPS può tacere un po': avviso solo se manca davvero da 30 s, e non più di una volta al minuto
@@ -1468,7 +1477,7 @@ $('sosTabs').onclick=e=>{const b=e.target.closest('button');if(b)sosTab(b.datase
 $('sosBtn').onclick=()=>{if(sos){setSos(false);return}sosTab();showSheet('sosSheet')};
 // condividi la posizione con WhatsApp o altre app (link Google Maps, si apre su qualsiasi telefono)
 const SOSTXT={FERMO:'✋ Sono fermo',ASPETTATEMI:'⏳ Aspettatemi',CADUTA:'💥 Caduta',GUASTO:'🔧 Guasto / foratura',BENZINA:'⛽ Senza benzina',AIUTO:'🆘 Serve aiuto'};
-function getPos(){return new Promise((ok,ko)=>{if(me)return ok(me);if(!navigator.geolocation)return ko();
+function getPos(){return new Promise((ok,ko)=>{if(me)return ok(me);if(!navigator.geolocation)return ko();if(!gpsOk()){askGps();return ko()}
   navigator.geolocation.getCurrentPosition(p=>ok([p.coords.latitude,p.coords.longitude]),ko,{enableHighAccuracy:true,timeout:12000,maximumAge:30000})})}
 async function sharePos(motivo){
   let p;try{p=await getPos()}catch(e){toast('Posizione GPS non disponibile');return}
@@ -2278,6 +2287,13 @@ document.addEventListener('visibilitychange',()=>{
     delete dismissed['_lock'+lockAlertTxt.split('·')[0]];buzz([200,100,200]);setAlerts()}
 });
 /* ---------- schermo acceso: lo chiedo una volta, prima di tenerlo acceso ---------- */
+// app Android: prima di chiedere il permesso della posizione spiego come la uso (anche a schermo spento), come vuole Google Play
+function gpsOk(){return !window.EDT_APK||!!store.get('edt_gps_ok',0)}
+let gpsBack=null;   // scheda da riaprire dopo l'avviso (es. il benvenuto)
+function askGps(){setTimeout(()=>{if($('gpsSheet').classList.contains('open'))return;const o=document.querySelector('.sheet.open');gpsBack=o?o.id:null;showSheet('gpsSheet')},300)}
+function gpsDone(){const b=gpsBack;gpsBack=null;if(b)showSheet(b);else closeSheet()}
+$('gpsYes').onclick=()=>{store.set('edt_gps_ok',1);gpsDone();startGPS();if(typeof onbPaint==='function'){setTimeout(onbPaint,2500);setTimeout(onbPaint,6000)}};
+$('gpsNo').onclick=()=>{gpsDone();toast('Ok, il GPS resta spento: senza posizione la mappa non ti segue',3200)};
 function askAwake(){if(S.keepAwake!=null)return false;setTimeout(()=>showSheet('awakeSheet'),600);return true}
 function setAwake(v){S.keepAwake=v;saveS();$('sAwake').classList.toggle('on',v);if(v){wake();toast('☀️ Lo schermo resta acceso durante il giro',2200)}else{try{lock&&lock.release()}catch(e){}lock=null;toast('Ok: ricordati di non bloccare il telefono',2600)}if($('readySheet').classList.contains('open'))renderReady()}
 $('awakeYes').onclick=()=>{closeSheet();setAwake(true);motionStart()};

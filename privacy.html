@@ -3,67 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EDT Nav · Informativa sulla privacy</title>
+<meta name="robots" content="noindex">
+<title>EDT Nav · Informativa privacy</title>
 <style>
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 60px;line-height:1.55;color:#1b1b1b;background:#fafafa}
-h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 6px}
-.sub{color:#666;margin:0 0 20px}ul{padding-left:20px}li{margin:4px 0}
-a{color:#b30000}hr{border:0;border-top:1px solid #ddd;margin:32px 0}
+body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#111;color:#eee}
+main{max-width:760px;margin:0 auto;padding:24px 18px 48px}
+h1{color:#ffd400;margin:.2em 0}h2{color:#ffd400;font-size:1.15em;margin-top:1.6em}
+a{color:#ffd400}small{color:#aaa}li{margin:.3em 0}
 </style>
 </head>
-<body>
-<h1>EDT Nav – Informativa sulla privacy</h1>
-<p class="sub">Ultimo aggiornamento: 5 dicembre 2026</p>
+<body><main>
+<h1>EDT Nav · Informativa privacy</h1>
+<p><small>Ultimo aggiornamento: 11 dicembre 2026</small></p>
+<p>EDT Nav è un navigatore off-road per moto, pubblicato da <b>Gabbah Productions</b>. Questa pagina spiega quali dati usa l'app, perché e con chi li condivide. Vale per l'app Android EDT Nav (pacchetto <code>com.gabbah.edtnav</code>) e per la versione web.</p>
+<p>Contatto per qualsiasi domanda o richiesta sui dati: l'indirizzo email dello sviluppatore indicato nella scheda di EDT Nav sul Google Play Store.</p>
 
-<p>EDT Nav è un navigatore off-road per moto, creato da Christian Testa (Gabbah Productions) per l'Enduro Drinking Team. Questa pagina spiega quali dati usa l'app, perché e per quanto tempo. L'app non ha pubblicità, non vende dati e non usa sistemi di tracciamento pubblicitario.</p>
+<h2>1. Posizione (GPS)</h2>
+<p>L'app usa la posizione precisa del telefono per mostrarti sulla mappa, seguire la traccia, registrare il giro, calcolare i percorsi e darti le indicazioni a voce.</p>
+<p><b>Anche a schermo spento o ad app chiusa:</b> durante un giro in registrazione, la condivisione della posizione col gruppo, "Naviga verso" o una traccia attiva, l'app continua a raccogliere la posizione tramite un servizio in primo piano, con una notifica fissa sempre visibile. Quando non stai facendo nessuna di queste cose, in background il GPS si spegne (e si spegne comunque dopo 30 minuti da fermo se non stai registrando un giro). Prima della richiesta del permesso l'app mostra un avviso che lo spiega.</p>
+<p>I giri registrati e le tracce restano <b>sul tuo telefono</b>. Escono solo se decidi tu di condividerli (per esempio esportando un GPX o mandandolo su WhatsApp).</p>
 
-<h2>Posizione</h2>
+<h2>2. Condivisione della posizione col gruppo</h2>
+<p>Solo se la attivi tu, l'app manda al server di EDT Nav (un servizio Google Apps Script gestito da Gabbah Productions) la tua posizione, velocità, direzione, il nome o soprannome che hai scelto, il numero di gara e gli eventuali messaggi veloci ("Sono fermo", "Caduta", ecc.). Questi dati li vedono <b>solo i membri del tuo gruppo</b>, a cui si accede con un link d'invito privato. Le posizioni stanno in una memoria temporanea e si cancellano da sole entro 6 ore; i messaggi veloci dopo 10 minuti. Non c'è uno storico dei tuoi spostamenti sul server.</p>
+
+<h2>3. Altri dati che mandi tu</h2>
 <ul>
-<li>L'app usa la posizione GPS del telefono per mostrarti sulla mappa, seguire le tracce, registrare i tuoi giri e calcolare i percorsi. Le tracce e i giri registrati restano salvati sul telefono.</li>
-<li>Solo se attivi la funzione <b>Gruppo</b>, la tua posizione, il nome e il numero che hai scelto vengono inviati al nostro server, così che gli altri utenti con lo stesso codice gruppo possano vederti sulla mappa. Insieme alla posizione possono essere inviati gli avvisi che mandi tu (per esempio «fermo» o «caduto»), i punti che segnali e il punto di ritrovo.</li>
-<li>Queste posizioni restano solo in una memoria temporanea del server e vengono cancellate automaticamente dopo al massimo 6 ore. Non teniamo uno storico delle posizioni.</li>
-<li>Se lo consenti, l'app può continuare a usare la posizione con lo schermo spento, solo mentre registri un giro o condividi la posizione con il gruppo.</li>
+<li><b>Classifica del gruppo:</b> nome, distanza, tempo e dislivello dei giri che decidi di mandare al gruppo.</li>
+<li><b>Giri programmati:</b> data, punto di ritrovo, traccia e chi partecipa, visibili ai membri del gruppo.</li>
+<li><b>Segnalazioni</b> (problemi, distributori, autovelox mobili, ecc.): il testo e la posizione che scegli di segnalare.</li>
+<li><b>Conteggi d'uso anonimi:</b> quante volte vengono usate alcune funzioni (per esempio aperture dell'app o giri registrati), senza nome né posizione.</li>
 </ul>
 
-<h2>Classifica dei giri</h2>
-<p>Quando salvi un giro più lungo di 1 km e nell'app hai scritto un nome, il nome e i dati riassuntivi del giro (chilometri, durata, dislivello, velocità massima e media) vengono salvati nella classifica del tuo gruppo, su uno spazio Google Drive del gestore dell'app. La traccia del percorso non viene salvata in classifica.</p>
+<h2>4. Servizi esterni</h2>
+<p>Per mappe, percorsi, ricerca dei posti, meteo, traffico e punti di interesse l'app scarica dati da servizi esterni. Per funzionare, queste richieste contengono la zona della mappa o le coordinate interessate, ma non il tuo nome: OpenStreetMap e servizi collegati (OpenFreeMap, Overpass, Nominatim, Photon, BRouter, Valhalla, Waymarked Trails), Esri (immagini satellitari), Open-Meteo (meteo), TomTom (traffico), Google Fonts e Cloudflare (file dell'app). Ogni servizio ha la sua informativa.</p>
 
-<h2>Tracce e giri programmati del gruppo</h2>
-<p>Se mandi una traccia al gruppo, il server la tiene in memoria temporanea per al massimo 6 ore. Se crei un giro programmato, il nome, la data, il punto di ritrovo e le note vengono salvati sullo spazio Google Drive del gestore finché il giro non viene tolto; chi risponde «ci sono» o «non ci sono» compare con il proprio nome.</p>
-
-<h2>Archivio EDT e copia dei giri</h2>
-<p>L'archivio delle tracce EDT e la copia dei giri su Google Drive funzionano solo per chi ha il codice archivio fornito dal gestore. Se usi questa funzione, le tracce dei tuoi giri vengono copiate nello spazio Google Drive del gestore, in una cartella con il tuo nome.</p>
-
-<h2>Segnalazioni e statistiche d'uso</h2>
+<h2>5. Cosa non facciamo</h2>
 <ul>
-<li>Se mandi una segnalazione di un problema, inviamo il testo che scrivi, il tuo nome e gruppo, alcune informazioni tecniche sul telefono e sull'app e, se lo scegli, uno screenshot.</li>
-<li>L'app invia conteggi anonimi d'uso (per esempio quante volte viene aperta, quanti giri vengono iniziati e salvati, la versione dell'app), con un identificativo casuale generato sul telefono, senza nomi e senza posizioni. I conteggi vengono tenuti per al massimo 120 giorni.</li>
+<li>Non vendiamo i dati e non li usiamo per pubblicità.</li>
+<li>Non ci sono pubblicità, tracciamento pubblicitario o profilazione.</li>
+<li>Non serve un account: non chiediamo email, telefono o password.</li>
 </ul>
 
-<h2>Musica</h2>
-<p>I brani che aggiungi dal tuo telefono restano salvati solo dentro l'app, sul telefono, e non vengono inviati a nessuno.</p>
+<h2>6. Sicurezza e conservazione</h2>
+<p>Le comunicazioni col server sono cifrate (HTTPS). Le posizioni condivise si cancellano entro 6 ore. Classifica, giri programmati e segnalazioni restano finché servono al gruppo; puoi chiedere di cancellarli scrivendo all'indirizzo sopra.</p>
 
-<h2>Servizi di terze parti</h2>
-<p>Per funzionare, l'app chiede dati a servizi esterni, che ricevono solo quello che serve a rispondere:</p>
-<ul>
-<li>OpenFreeMap e OpenStreetMap (mappe) e Overpass (fondo delle strade): ricevono la zona della mappa che stai guardando.</li>
-<li>Photon (ricerca dei luoghi): riceve il testo che cerchi.</li>
-<li>BRouter (calcolo del percorso): riceve i punti di partenza e di arrivo.</li>
-<li>Open-Meteo (meteo): riceve le coordinate del punto di ritrovo.</li>
-<li>Google Apps Script e Google Drive: ospitano il server del gruppo e i file descritti sopra.</li>
-</ul>
+<h2>7. I tuoi diritti</h2>
+<p>Puoi in ogni momento spegnere la condivisione col gruppo, togliere il permesso della posizione dalle impostazioni di Android, cancellare i dati dell'app dal telefono o disinstallarla. Puoi chiedere l'accesso, la correzione o la cancellazione dei dati inviati al server scrivendo all'email dello sviluppatore indicata sul Google Play Store. Hai anche il diritto di presentare reclamo al Garante per la protezione dei dati personali.</p>
 
-<h2>Cancellazione dei dati</h2>
-<p>Puoi spegnere il Gruppo in qualsiasi momento: la tua posizione sparisce dal server entro 6 ore. Per far cancellare i tuoi dati dalla classifica, dall'archivio o dalle segnalazioni, scrivi a <a href="mailto:ilgabbah@gmail.com">ilgabbah@gmail.com</a>. Disinstallando l'app cancelli i dati salvati sul telefono.</p>
+<h2>8. Minori</h2>
+<p>L'app non è pensata per bambini sotto i 13 anni.</p>
 
-<h2>Minori</h2>
-<p>L'app è pensata per motociclisti adulti e non è rivolta ai minori di 18 anni.</p>
-
-<h2>Contatti</h2>
-<p>Christian Testa – Gabbah Productions – <a href="mailto:ilgabbah@gmail.com">ilgabbah@gmail.com</a></p>
-
-<hr>
-<h1 style="font-size:20px">Privacy policy (English summary)</h1>
-<p>EDT Nav uses your device location to show you on the map, follow GPX tracks, record rides and calculate routes; recorded rides stay on your phone. Only when you turn on <b>Group</b> are your location, chosen name and number sent to our server so riders using the same group code can see you; these positions are kept only in temporary memory and deleted automatically within 6 hours. Saved rides longer than 1 km add your chosen name and ride summary (distance, duration, elevation gain, max and average speed) to your group's leaderboard. With an archive code from the operator, your ride tracks can be backed up to the operator's Google Drive. Tracks you send to the group are kept in temporary memory for up to 6 hours; planned group rides (name, date, meeting point, notes and who is coming) are stored on the operator's Google Drive until removed. Bug reports you choose to send include your text, name, group, technical device info and an optional screenshot. Anonymous usage counts (no names, no locations, random ID) are kept for up to 120 days. Map tiles, place search, routing and weather are provided by OpenFreeMap/OpenStreetMap, Overpass, Photon, BRouter and Open-Meteo, which receive only the data needed to answer each request. No ads, no data sales, no ad tracking. The app is not directed at children under 18. To have your data deleted, contact <a href="mailto:ilgabbah@gmail.com">ilgabbah@gmail.com</a>.</p>
-</body>
+<h2>9. Modifiche</h2>
+<p>Se questa informativa cambia, la nuova versione sarà pubblicata su questa pagina con la nuova data.</p>
+</main></body>
 </html>
