@@ -1,0 +1,31 @@
+name: AAB Android (non firmato)
+on:
+  push:
+    branches: [fix/senza-android-auto]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: Dipendenze e sync Capacitor
+        working-directory: android-app
+        run: npm ci && npx cap sync android
+      - name: Compila AAB release (senza firma)
+        working-directory: android-app/android
+        run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+      - name: Controllo: niente Android Auto nel manifest finale
+        working-directory: android-app/android
+        run: |
+          M=$(find app/build/intermediates -name AndroidManifest.xml -path '*bundle_manifest*release*' | head -1)
+          [ -z "$M" ] && M=$(find app/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*release*' | head -1)
+          echo "$M"; cat "$M"
+          if grep -i -E 'androidx.car|automotive|car_app|gms.car' "$M"; then echo "Android Auto ancora presente"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edtnav-aab
+          path: android-app/android/app/build/outputs/bundle/release/*.aab
