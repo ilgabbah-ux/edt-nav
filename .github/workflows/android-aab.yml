@@ -18,7 +18,7 @@ jobs:
       - name: Compila AAB release (senza firma)
         working-directory: android-app/android
         run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
-      - name: Controllo: niente Android Auto nel manifest finale
+      - name: 'Controllo, niente Android Auto nel manifest finale'
         working-directory: android-app/android
         run: |
           M=$(find app/build/intermediates -name AndroidManifest.xml -path '*bundle_manifest*release*' | head -1)
