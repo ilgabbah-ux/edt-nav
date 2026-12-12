@@ -728,7 +728,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v89';
+const APPV='edt-nav-app-v90';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1468,7 +1468,7 @@ $('shareToggle').onclick=()=>setSharing(!sharing);
 // link per far entrare un amico nel gruppo (il codice non si vede: è dentro il link)
 $('grpInvite').onclick=()=>{if(grpBlock())return;const u=location.origin+location.pathname+'?g='+encodeURIComponent(crew.group),t='🏍️ EDT Nav: apri questo link per entrare nel gruppo '+gName()+' (vale solo per noi, non giratelo fuori)\n'+u;
   if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')};
-setTimeout(()=>{if(grpJoined)toast('✅ Sei nel gruppo '+gName(),3500);else if(/^edt$/i.test(crew.group||''))toast('Il gruppo ora ha un link privato: aprilo dalla chat EDT per rivedere gli amici',6000)},2500);
+setTimeout(()=>{if(grpJoined)toast('✅ Sei nel gruppo '+gName(),3500);else if(/^edt$/i.test(crew.group||'')&&!store.get('edt_grp_avviso',false)){store.set('edt_grp_avviso',true);toast('Il gruppo ora ha un link privato: aprilo dalla chat EDT per rivedere gli amici',6000)}},2500);
 $('shareBtn').onclick=()=>{openSheet('gruppo');if(!sharing)setTimeout(()=>$('fName').scrollIntoView({block:'center'}),300)};
 $('shTabs').onclick=e=>{const b=e.target.closest('button');if(b)shTab(b.dataset.t)};
 let sosArmed=false;
