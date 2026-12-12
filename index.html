@@ -483,7 +483,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <button class="wide-btn" id="zoneDl" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Scarica la zona del giro (per quando non c'è campo)</button>
   <button class="wide-btn" id="posShare" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/></svg> Manda la mia posizione (WhatsApp…)</button>
   </div>
-  <input type="file" id="fileIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden>
+  <input type="file" id="fileIn" multiple hidden><!-- niente accept: Android vede molti .gpx come "File BIN" (octet-stream) e li nasconde; il controllo lo fa loadFiles -->
   <div class="shtab" data-t="gruppo" hidden>
   <h3 style="margin-top:0">Giri programmati</h3>
   <div id="planList"></div>
@@ -492,7 +492,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <div class="form">
     <label>Nome<input id="fName" maxlength="20" placeholder="Ilgabbah" autocomplete="nickname"></label>
     <label>Numero<input id="fNo" maxlength="4" inputmode="numeric" placeholder="69"></label>
-    <label>Codice gruppo<input id="fGroup" maxlength="30" placeholder="arriva col link del gruppo"></label>
+    <label>Codice gruppo<input id="fGroup" maxlength="120" placeholder="incolla qui il link del gruppo"></label>
     <label>Avvisa se indietro da 5 min di<select id="fGap"><option value="0">Mai</option><option value="2000">2 km</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select></label>
     <label>Ruolo nel giro<select id="fRole"><option value="">Nessuno</option><option value="A">Apripista (davanti)</option><option value="S">Scopa (chiude il gruppo)</option></select></label>
   </div>
@@ -579,7 +579,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
     <div class="stepn">1 DI 3 · CHI SEI</div>
     <p class="hint">Così il gruppo ti riconosce sulla mappa.</p>
     <div class="form"><label>Nome<input id="oName" maxlength="20" placeholder="Ilgabbah" autocomplete="nickname"></label><label>Numero<input id="oNo" maxlength="4" inputmode="numeric" placeholder="69"></label>
-      <label style="grid-column:1/-1">Codice gruppo<input id="oGroup" maxlength="30" placeholder="arriva col link del gruppo"></label></div>
+      <label style="grid-column:1/-1">Codice gruppo<input id="oGroup" maxlength="120" placeholder="incolla qui il link del gruppo"></label></div>
     <button class="wide-btn go" id="oNext1">Avanti ›</button>
   </div>
   <div data-s="2" hidden>
@@ -728,7 +728,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v89';
+const APPV='edt-nav-app-v90';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1428,6 +1428,7 @@ if(!store.get('edt_crew_v2',false)){if(crew.gap>0&&crew.gap<5000)crew.gap=5000;s
 store.set('edt_crew',crew);
 // invito dal link del giro (…/edt-nav/?giro=ID&g=GRUPPO): entro nel gruppo giusto e poi mostro il giro
 // codice del gruppo: arriva col link (…/edt-nav/?g=CODICE). "EDT" da solo era pubblico (si legge nel codice dell'app): non si usa più
+const grpParse=v=>{v=String(v||'').trim();const m=v.match(/[?&]g=([^&#\s]+)/);return m?decodeURIComponent(m[1]).trim():v};   // accetta il codice o il link intero incollato
 const grpBad=g=>!g||/^edt$/i.test(String(g).trim());
 const gName=()=>grpBad(crew.group)?'—':String(crew.group).split('-')[0].toUpperCase();   // nome da mostrare, senza la parte segreta
 let grpJoined=false;
@@ -1440,7 +1441,7 @@ const behindSent={},silentSent={},sosSeen={};
 $('fRole').value=crew.role||'';$('fName').value=crew.name;$('fNo').value=crew.no;$('fGroup').value=crew.group;$('fGap').value=String(crew.gap);
 ['fName','fNo','fGroup','fGap','fRole'].forEach(id=>$(id).addEventListener('change',()=>{
   const oldG=crew.group;
-  crew.name=$('fName').value.trim();crew.no=$('fNo').value.trim();crew.group=$('fGroup').value.trim();crew.gap=+$('fGap').value;crew.role=$('fRole').value;
+  crew.name=$('fName').value.trim();crew.no=$('fNo').value.trim();crew.group=grpParse($('fGroup').value);$('fGroup').value=crew.group;crew.gap=+$('fGap').value;crew.role=$('fRole').value;
   store.set('edt_crew',crew);coneUpdate();
   if(oldG!==crew.group){clearRiders();if(sharing)ping(true)}
 }));
@@ -1468,7 +1469,7 @@ $('shareToggle').onclick=()=>setSharing(!sharing);
 // link per far entrare un amico nel gruppo (il codice non si vede: è dentro il link)
 $('grpInvite').onclick=()=>{if(grpBlock())return;const u=location.origin+location.pathname+'?g='+encodeURIComponent(crew.group),t='🏍️ EDT Nav: apri questo link per entrare nel gruppo '+gName()+' (vale solo per noi, non giratelo fuori)\n'+u;
   if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')};
-setTimeout(()=>{if(grpJoined)toast('✅ Sei nel gruppo '+gName(),3500);else if(/^edt$/i.test(crew.group||''))toast('Il gruppo ora ha un link privato: aprilo dalla chat EDT per rivedere gli amici',6000)},2500);
+setTimeout(()=>{if(grpJoined)toast('✅ Sei nel gruppo '+gName(),3500);else if(/^edt$/i.test(crew.group||'')&&!store.get('edt_grp_avviso',false)){store.set('edt_grp_avviso',true);toast('Il gruppo ora è privato: incolla il link della chat EDT in Gruppo → Codice gruppo',6000)}},2500);
 $('shareBtn').onclick=()=>{openSheet('gruppo');if(!sharing)setTimeout(()=>$('fName').scrollIntoView({block:'center'}),300)};
 $('shTabs').onclick=e=>{const b=e.target.closest('button');if(b)shTab(b.dataset.t)};
 let sosArmed=false;
@@ -2171,7 +2172,7 @@ function onbPaint(){$('oGps').classList.toggle('ok',!!me);$('oGps').querySelecto
   $('oAwake').classList.toggle('ok',S.keepAwake===true);$('oAwake').querySelector('button').textContent=S.keepAwake===true?'✓':'Attiva'}
 function onbOpen(){$('oName').value=crew.name||'';$('oNo').value=crew.no||'';$('oGroup').value=grpBad(crew.group)?'':crew.group;onbStep(1);showSheet('onbSheet')}
 $('oNext1').onclick=()=>{const n=$('oName').value.trim();if(!n){toast('Scrivi il tuo nome',1800);$('oName').focus();return}
-  crew.name=n;crew.no=$('oNo').value.trim();crew.group=$('oGroup').value.trim();store.set('edt_crew',crew);
+  crew.name=n;crew.no=$('oNo').value.trim();crew.group=grpParse($('oGroup').value);store.set('edt_crew',crew);
   $('fName').value=crew.name;$('fNo').value=crew.no;$('fGroup').value=crew.group;coneUpdate();onbStep(2)};
 $('oGps').onclick=()=>{startGPS();setTimeout(onbPaint,2500);setTimeout(onbPaint,6000)};
 $('oShare').onclick=()=>{if(!sharing){S.keepAwake=S.keepAwake==null?false:S.keepAwake;setSharing(true)}onbPaint()};

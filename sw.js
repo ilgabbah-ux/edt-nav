@@ -1,5 +1,5 @@
 // EDT Nav: app sempre disponibile offline + mappe già viste salvate sul telefono
-const APP = 'edt-nav-app-v89';
+const APP = 'edt-nav-app-v90';
 const TILES = 'edt-nav-tiles-v1';
 const MUSIC = 'edt-nav-musica-v1'; // canzoni: memoria a parte, mai cancellate per far posto alle mappe
 const MAX_TILES = 8000; // mappe vettoriali e rilievo: qualche centinaio di MB al massimo
