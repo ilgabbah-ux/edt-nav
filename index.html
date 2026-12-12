@@ -269,6 +269,15 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
 .maplibregl-popup-tip{display:none}
 .maplibregl-popup-content button{margin-top:8px;font:inherit;background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 #zoneDl.busy{border-color:var(--yellow);color:var(--yellow)}
+#crono{pointer-events:auto;cursor:pointer;margin-top:6px;display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;background:var(--panel);border:2px solid var(--yellow);border-radius:12px;padding:6px 6px 6px 10px}
+#crono[hidden]{display:none}
+#crono small{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crono .ct{display:flex;align-items:baseline;gap:8px;min-width:0}
+#crT{font-family:var(--display);font-weight:800;font-size:clamp(36px,11vw,58px);line-height:1;font-variant-numeric:tabular-nums}
+#crD{font-family:var(--display);font-weight:800;font-size:clamp(22px,6.5vw,34px);line-height:1;font-variant-numeric:tabular-nums}
+#crono.good{border-color:var(--green)}#crono.good #crD{color:var(--green)}#crono.bad{border-color:var(--red)}#crono.bad #crD{color:#ff8a80}
+#crono .cs{text-align:right}#crono .cs b{display:block;font-family:var(--display);font-weight:800;font-size:20px;line-height:1.05;font-variant-numeric:tabular-nums}
+#crX{width:44px;height:44px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--muted)}
 #alerts{display:flex;flex-direction:column;gap:6px;margin-top:6px;pointer-events:auto}
 .alert{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-radius:10px;padding:8px 10px;
   background:#4a3a00;border:2px solid var(--yellow);font-weight:700;font-size:15px}
@@ -356,6 +365,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
     <button id="navOff" aria-label="Spegni la navigazione">✕</button>
   </div>
   <div id="elev" aria-label="Profilo altimetrico, tocca per nascondere"><svg viewBox="0 0 400 58" preserveAspectRatio="none"><path id="elevFill" fill="rgba(255,210,31,.25)"/><path id="elevLine" fill="none" stroke="#ffd21f" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path id="elevDone" fill="rgba(255,255,255,.12)"/><line id="elevMe" y1="0" y2="58" stroke="#e3261b" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div id="elevTxt"></div></div>
+  <div id="crono" hidden aria-label="Cronometro in pista, tocca per i tempi"><div style="min-width:0"><small id="crN">Giro 1</small><div class="ct"><b id="crT">0:00.0</b><b id="crD"></b></div></div><div class="cs"><small>Ultimo</small><b id="crL">–</b><small>Best</small><b id="crB">–</b></div><button id="crX" aria-label="Ferma il cronometro">✕</button></div>
   <div id="askBox" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;pointer-events:auto"></div>
   <div id="alerts"></div>
   <div id="netPill" hidden>📡 Senza campo · il gruppo si aggiorna appena torna il segnale</div>
@@ -480,6 +490,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <h3>Strumenti</h3>
   <button class="wide-btn" id="archOpen" style="margin-top:0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg> Archivio tracce EDT</button>
   <button class="wide-btn" id="routeOpen" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M15.5 8.5l-2 5-5 2 2-5z"/></svg> Naviga verso…</button>
+  <button class="wide-btn" id="cronoOpen" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a7 7 0 1 0 0 14a7 7 0 1 0 0-14M12 10v4l2.5 2M10 3h4M12 3v4M18.5 6.5l1.5-1.5"/></svg> Tempi sul giro in pista</button>
   <button class="wide-btn" id="zoneDl" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Scarica la zona del giro (per quando non c'è campo)</button>
   <button class="wide-btn" id="posShare" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/></svg> Manda la mia posizione (WhatsApp…)</button>
   </div>
@@ -641,6 +652,21 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <button class="wide-btn" id="rideGpx" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19c4 0 3-6 8-6s4-6 8-6M12 3v8M9 8l3 3 3-3"/></svg> GPX per Strava / Relive</button>
   <button class="wide-btn" id="rideBug" style="margin-top:10px">🐞 Qualcosa non ha funzionato nel giro? Dimmelo</button>
 </section>
+<section class="sheet" id="cronoSheet" aria-label="Tempi sul giro">
+  <div class="sheet-h"><h2>Tempi sul <em>giro</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+  <div id="cronoBody"></div>
+</section>
+<section class="sheet" id="lapSheet" aria-label="Tempi della pista">
+  <div class="sheet-h"><h2>⏱️ <em id="lapTitle">Pista</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+  <div id="lapBody"></div>
+</section>
+<section class="sheet edit" id="pistaSheet" aria-label="Nuova pista">
+  <div class="sheet-h"><h2>Nuova <em>pista</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
+  <p class="hint" style="margin-top:0">Il traguardo è la linea a scacchi sulla mappa: il tempo parte e si chiude ogni volta che ci passi nel senso del giro registrato.</p>
+  <div class="form" style="grid-template-columns:1fr"><label>Nome della pista<input id="psName" maxlength="40" placeholder="Gusta Ranch"></label></div>
+  <p class="hint" id="psInfo"></p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="wide-btn" id="psMove" style="margin:0">↺ Sposta il traguardo</button><button class="wide-btn go" id="psSave" style="margin:0">🏁 Salva la pista</button></div>
+</section>
 <section class="sheet" id="rankSheet" aria-label="Classifica">
   <div class="sheet-h"><h2>Classifica <em>EDT</em></h2><button class="close" data-close aria-label="Chiudi">✕</button></div>
   <div id="rankBody"><div class="empty">Carico…</div></div>
@@ -728,7 +754,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v91';
+const APPV='edt-nav-app-v92';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -839,7 +865,7 @@ map.on('style.load',()=>{
   if(!map.getSource('dem3d'))map.addSource('dem3d',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14});
   applyTerrain();
   mapReady=true;
-  if(typeof refreshGpx==='function'){refreshGpx();recalc();refreshGrades();if(typeof drawTrails==='function')drawTrails();if(typeof drawBars==='function')drawBars();if(typeof drawFuel==='function')drawFuel();if(typeof drawLead==='function')drawLead();if(typeof rjDraw==='function')rjDraw();if(typeof camDraw==='function')camDraw()}
+  if(typeof refreshGpx==='function'){refreshGpx();recalc();refreshGrades();if(typeof drawTrails==='function')drawTrails();if(typeof drawBars==='function')drawBars();if(typeof drawFuel==='function')drawFuel();if(typeof drawLead==='function')drawLead();if(typeof rjDraw==='function')rjDraw();if(typeof camDraw==='function')camDraw();try{cronoDraw()}catch(e){}}
 });
 function applyTerrain(){try{map.setTerrain(S.terrain&&!S.saver&&map.getSource('dem3d')?{source:'dem3d',exaggeration:1.3}:null)}catch(e){}}
 function setBase(){mapReady=false;map.setStyle(EDTMAP.buildStyle(S),{diff:false})}
@@ -1197,6 +1223,7 @@ function onPos(p){
   lastKmh=kmh;if(kmh>10)rideAt=Date.now();
   if(follow){const z=autoZoom(kmh);if(z){if(jz!=null)jz=z;else zoomGoal=z}if(!raf)raf=requestAnimationFrame(frame)}
   updateNav();renderStats();if(poiList.length)poiCheck();roadTick(kmh);
+  try{cronoTick(pt,c,p.timestamp,kmh)}catch(e){}
 }
 
 /* ---------- navigazione sulla traccia ---------- */
@@ -2828,8 +2855,189 @@ setInterval(planEndCheck,30000);
 setInterval(()=>{planFetch(false);if(document.visibilityState==='visible'){renderPlans();if(!rally||rally.plan)setRally(planRally())}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')planFetch(false)});
 window.addEventListener('online',()=>planFetch(true));
+/* ---------- cronometro in pista: tempi sul giro, best, velocità massima, classifica del gruppo ----------
+   Una pista = un giro di riferimento + il traguardo (una linea di 40 m di traverso alla traccia).
+   Il tempo parte al primo passaggio sul traguardo e ogni passaggio nel senso giusto chiude un giro:
+   l'istante esatto lo ricavo tra i due fix GPS a cavallo della linea, così l'errore resta sui decimi.
+   Le piste e i best stanno sul server del gruppo (Drive, cartella "Piste"); i giri restano anche sul telefono. */
+let piste=store.get('edt_piste',[]),crono=store.get('edt_crono',null),lapDb=store.get('edt_laps',{}),lapQ=store.get('edt_lapq',[]);
+let cronoDraft=null,lapBoard=store.get('edt_lapboard',{}),lapSrv=store.get('edt_lapsrv',null),cronoSaveAt=0,cronoFlash=null,lapOpen=null;
+const GATE=20,LAPMIN=10000;
+const fmtLap=ms=>{const d=Math.max(0,Math.round(ms/100)),m=Math.floor(d/600),s=Math.floor(d%600/10);return m+':'+String(s).padStart(2,'0')+'.'+(d%10)};
+const fmtDelta=ms=>(ms<0?'−':'+')+(Math.abs(ms)/1000).toFixed(1);
+const sayLap=ms=>{const t=Math.round(ms/100)/10,m=Math.floor(t/60),s=(t-m*60).toFixed(1).replace('.0','').replace('.',' e ');return (m?m+(m===1?' minuto ':' minuti '):'')+s+(m?'':' secondi')};
+// metri da un punto di riferimento (x verso est, y verso nord)
+function lxy(o,p){return [(p[1]-o[1])*111320*Math.cos(rad(o[0])),(p[0]-o[0])*111320]}
+function gateEnds(p){const u=rad(p.dir),k=Math.cos(rad(p.c[0])),dx=Math.cos(u)*GATE,dy=-Math.sin(u)*GATE;   // perpendicolare alla direzione di marcia
+  return [[p.c[0]+dy/111320,p.c[1]+dx/(111320*k)],[p.c[0]-dy/111320,p.c[1]-dx/(111320*k)]]}
+// passaggio sul traguardo tra due fix a=[lat,lon,t] e b: ora del passaggio o null
+function gateCross(p,a,b){const A=lxy(p.c,a),B=lxy(p.c,b),u=[Math.sin(rad(p.dir)),Math.cos(rad(p.dir))],n=[u[1],-u[0]];
+  const sa=A[0]*u[0]+A[1]*u[1],sb=B[0]*u[0]+B[1]*u[1];if(!(sa<0&&sb>=0))return null;
+  const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L>250||(sb-sa)/L<.3)return null;      // salto del GPS o passaggio di traverso
+  const f=-sa/(sb-sa),X=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];if(Math.abs(X[0]*n[0]+X[1]*n[1])>GATE)return null;
+  return a[2]+f*(b[2]-a[2])}
+function pistaGeo(){const f=[];
+  piste.forEach(p=>{if(p.pts&&p.pts.length>1)f.push({type:'Feature',properties:{k:'line',on:!!(crono&&crono.pid===p.id)},geometry:{type:'LineString',coordinates:p.pts.map(ll)}});
+    f.push({type:'Feature',properties:{k:'gate'},geometry:{type:'LineString',coordinates:gateEnds(p).map(ll)}});
+    f.push({type:'Feature',properties:{k:'lbl',name:'🏁 '+p.name},geometry:{type:'Point',coordinates:ll(p.c)}})});
+  if(cronoDraft){f.push({type:'Feature',properties:{k:'draft'},geometry:{type:'LineString',coordinates:cronoDraft.pts.map(ll)}});
+    if(cronoDraft.p)f.push({type:'Feature',properties:{k:'gate'},geometry:{type:'LineString',coordinates:gateEnds(cronoDraft.p).map(ll)}})}
+  return {type:'FeatureCollection',features:f}}
+function cronoDraw(){if(!mapReady)return;
+  if(!map.getSource('piste')){map.addSource('piste',{type:'geojson',data:EMPTY});
+    map.addLayer({id:'piste-draft',type:'line',source:'piste',filter:['==',['get','k'],'draft'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffd21f','line-width':6,'line-opacity':.9}});
+    map.addLayer({id:'piste-line',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:12,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['case',['get','on'],4,2.5],'line-opacity':['case',['get','on'],.9,.6],'line-dasharray':[2,1.5]}});
+    map.addLayer({id:'piste-gate0',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,5,18,12]}});
+    map.addLayer({id:'piste-gate1',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],13,5,18,12],'line-dasharray':[1,1]}});
+    map.addLayer({id:'piste-lbl',type:'symbol',source:'piste',filter:['==',['get','k'],'lbl'],minzoom:11,layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,1.2],'text-anchor':'top'},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':2.5}})}
+  map.getSource('piste').setData(pistaGeo())}
+function pisteSave(){store.set('edt_piste',piste);try{cronoDraw()}catch(e){}}
+function lapsOf(pid){return lapDb[pid]||(lapDb[pid]={best:null,v:0,n:0,ses:[]})}
+
+/* --- riquadro in alto col tempo che corre --- */
+function cronoUI(){const b=$('crono');b.hidden=!crono;if(!crono)return;
+  const now=Date.now(),L=crono.laps,best=L.length?Math.min(...L.map(x=>x.ms)):null,last=L[L.length-1];
+  $('crN').textContent=crono.lapStart?'GIRO '+(L.length+1)+' · '+crono.name:'Passa sul traguardo · '+crono.name;
+  $('crT').textContent=crono.lapStart?fmtLap(now-(crono.off||0)-crono.lapStart):'0:00.0';
+  $('crL').textContent=last?fmtLap(last.ms):'–';$('crB').textContent=best!=null?fmtLap(best):'–';
+  const fl=cronoFlash&&now-cronoFlash.at<9000?cronoFlash:null;$('crD').textContent=fl?fl.txt:'';
+  b.classList.toggle('good',!!fl&&fl.good);b.classList.toggle('bad',!!fl&&!fl.good)}
+setInterval(()=>{if(crono&&document.visibilityState==='visible')cronoUI()},100);
+$('crono').onclick=e=>{if(e.target.closest('#crX')){const x=$('crX');if(!x.dataset.sure){x.dataset.sure=1;x.textContent='Stop?';setTimeout(()=>{delete x.dataset.sure;x.textContent='✕'},3000);return}delete x.dataset.sure;x.textContent='✕';cronoStop();return}
+  if(crono)lapShow(crono.pid)};
+
+/* --- dal GPS: a ogni fix --- */
+function cronoTick(pt,c,ts,kmh){
+  if((c.accuracy||99)>35)return;
+  const P=[pt[0],pt[1],ts];
+  if(!crono){cronoNear(pt,kmh);return}
+  const g=crono;
+  if(g.lastP&&ts>g.lastP[2]&&ts-g.lastP[2]<15000){const x=gateCross(g,g.lastP,P);if(x!=null)lapMark(x)}
+  if(g.lapStart){g.v=Math.max(g.v||0,Math.round(kmh));if(g.lastP)g.d=(g.d||0)+hav(g.lastP,pt)}
+  g.lastP=P;g.off=Date.now()-ts;   // l'ora dei fix può scostarsi un po' da quella del telefono
+  if(hav(pt,g.c)>3000){if(!g.farAt)g.farAt=Date.now();else if(Date.now()-g.farAt>10*60e3){cronoStop(true);return}}else g.farAt=0;
+  if(Date.now()-cronoSaveAt>5000){cronoSaveAt=Date.now();store.set('edt_crono',crono)}}
+function lapMark(t){const g=crono;
+  if(!g.lapStart){g.lapStart=t;g.v=0;g.d=0;buzz(200);say('Via');toast('⏱️ Via! Primo giro',1800);store.set('edt_crono',g);return}
+  const ms=Math.round(t-g.lapStart);
+  if(ms<LAPMIN||(g.d||0)<g.len*.4)return;                         // ripassato sulla linea troppo presto: non è un giro
+  const my=lapsOf(g.pid),sesBest=g.laps.length?Math.min(...g.laps.map(x=>x.ms)):null,pb=my.best;
+  const lap={ms,v:g.v||0,d:Math.round(g.d||0),at:Math.round(t)};g.laps.push(lap);g.lapStart=t;g.v=0;g.d=0;
+  const isPb=pb==null||ms<pb,isBest=sesBest==null||ms<sesBest;
+  my.n++;my.v=Math.max(my.v||0,lap.v);if(isPb)my.best=ms;store.set('edt_laps',lapDb);store.set('edt_crono',g);
+  cronoFlash={at:Date.now(),good:isBest,txt:isPb&&pb!=null?'🏆 RECORD '+fmtDelta(ms-pb):sesBest==null?fmtLap(ms):fmtDelta(ms-sesBest)};
+  buzz(isBest?[120,80,120,80,300]:[250]);
+  say('Giro '+g.laps.length+': '+sayLap(ms)+(isPb&&pb!=null?'. Nuovo record!':isBest&&sesBest!=null?'. Miglior giro!':sesBest!=null?'. Più '+((ms-sesBest)/1000).toFixed(1).replace('.',' e '):''));
+  lapQ.push({p:g.pid,ms,v:lap.v,at:lap.at});store.set('edt_lapq',lapQ);lapSend();
+  if(lapOpen===g.pid&&$('lapSheet').classList.contains('open'))lapRender()}
+// sei arrivato a una pista: ti chiedo se far partire il cronometro (una volta ogni 3 ore per pista)
+const nearAsk=store.get('edt_crono_ask',{});
+function cronoNear(pt,kmh){if(!piste.length||kmh<4)return;
+  for(const p of piste){if(hav(pt,p.c)>150||Date.now()-(nearAsk[p.id]||0)<3*3600e3)continue;
+    nearAsk[p.id]=Date.now();store.set('edt_crono_ask',nearAsk);
+    ask('crono','⏱️ Sei alla pista '+p.name+': faccio partire i tempi sul giro?','Parti',()=>cronoStart(p),'No',null);return}}
+function cronoStart(p){if(crono&&crono.pid===p.id){lapShow(p.id);return}if(crono)cronoStop(true);
+  crono={pid:p.id,name:p.name,c:p.c,dir:p.dir,len:p.len,start:Date.now(),laps:[],lapStart:null};store.set('edt_crono',crono);
+  startGPS();wake();cronoUI();try{cronoDraw()}catch(e){}closeSheet();use('crono');
+  toast('⏱️ Cronometro pronto: parte quando passi sul traguardo 🏁',3500);
+  if(me&&hav(me,p.c)<2000&&follow===false)setFollow(true)}
+function cronoStop(quiet){if(!crono)return;const g=crono;crono=null;store.set('edt_crono',null);cronoFlash=null;
+  if(g.laps.length){const my=lapsOf(g.pid);my.ses.unshift({t:g.start,laps:g.laps});my.ses=my.ses.slice(0,15);store.set('edt_laps',lapDb)}
+  cronoUI();try{cronoDraw()}catch(e){}
+  if(!quiet&&g.laps.length)lapShow(g.pid);else if(!quiet)toast('Cronometro fermato',1500)}
+
+/* --- crea una pista da un giro registrato --- */
+function cronoMake(r){const pts=r.pts.filter(Boolean);if(pts.length<10){toast('Giro troppo corto',2000);return}
+  cronoDraft={pts,src:r.name};closeSheet();setFollow(false);fitPts(pts.map(q=>[q[0],q[1]]));cronoDraw();
+  ask('pista','🏁 Tocca sulla linea gialla il punto del traguardo','Uso dove sono',()=>{if(!me){toast('Aspetto il GPS…',2000);cronoAskAgain();return}cronoPick(me)},'Annulla',()=>{cronoDraft=null;cronoDraw()})}
+function cronoAskAgain(){if(cronoDraft)setTimeout(()=>ask('pista','🏁 Tocca sulla linea gialla il punto del traguardo','Uso dove sono',()=>{if(me)cronoPick(me);else cronoAskAgain()},'Annulla',()=>{cronoDraft=null;cronoDraw()}),400)}
+map.on('click',e=>{if(!cronoDraft||cronoDraft.p)return;cronoPick([e.lngLat.lat,e.lngLat.lng])});
+function cronoPick(at){const D=cronoDraft,pts=D.pts;let bi=-1,bd=1e9;pts.forEach((q,i)=>{const d=hav(at,q);if(d<bd){bd=d;bi=i}});
+  if(bd>60){toast('Tocca più vicino alla linea gialla',2000);cronoAskAgain();return}
+  unask('pista');
+  const a=pts[Math.max(0,bi-3)],b=pts[Math.min(pts.length-1,bi+3)],p={c:[+pts[bi][0].toFixed(6),+pts[bi][1].toFixed(6)],dir:Math.round(bearing(a,b))};
+  // giro di riferimento: dal primo al secondo passaggio sul traguardo (senza la strada per arrivare alla pista)
+  const X=[];for(let i=1;i<pts.length;i++){if(pts[i][3]==null||pts[i-1][3]==null)continue;if(gateCross(p,[pts[i-1][0],pts[i-1][1],pts[i-1][3]],[pts[i][0],pts[i][1],pts[i][3]])!=null&&(!X.length||i-X[X.length-1]>5))X.push(i)}
+  let ref=pts;if(X.length>=2&&trackLen(pts.slice(X[0],X[1]+1))>150)ref=pts.slice(X[0],X[1]+1);
+  p.len=Math.round(trackLen(ref));p.pts=rdp(ref.map(q=>[q[0],q[1]]),1.5).map(q=>[+q[0].toFixed(5),+q[1].toFixed(5)]);p.laps=X.length-1;
+  D.p=p;cronoDraw();map.easeTo({center:ll(p.c),zoom:Math.max(map.getZoom(),17)});
+  $('psName').value='';$('psInfo').textContent=`Giro di riferimento: ${km(p.len)}`+(X.length>=2?` (dal primo al secondo passaggio sul traguardo)`:` (tutto il giro registrato: passa sul traguardo almeno due volte per avere solo la pista)`);
+  showSheet('pistaSheet');setTimeout(()=>$('psName').focus(),350)}
+$('psMove').onclick=()=>{if(!cronoDraft)return;delete cronoDraft.p;cronoDraw();closeSheet();cronoAskAgain()};
+$('psSave').onclick=()=>{const D=cronoDraft;if(!D||!D.p)return;const name=$('psName').value.trim().slice(0,40);if(!name){toast('Dai un nome alla pista',2000);$('psName').focus();return}
+  const p=Object.assign({id:'L'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),name,by:crew.name||'',t:Date.now(),loc:1},D.p);delete p.laps;
+  piste.push(p);cronoDraft=null;pisteSave();closeSheet();use('pista');pistaPost(p);
+  ask('pistago','🏁 Pista '+name+' salvata'+(crew.group?' e mandata al gruppo':'')+'. Parto col cronometro?','Parti',()=>cronoStart(p),'Dopo',null)};
+
+/* --- server del gruppo: piste e classifica --- */
+const lapOk=()=>crew.name&&crew.group&&!grpBad(crew.group)&&SERVER.startsWith('http');
+async function lapPost(b){const r=await fetch(SERVER,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({g:crew.group,n:crew.name},b)),redirect:'follow'});return r.json()}
+async function pistaPost(p){if(!lapOk()||!navigator.onLine)return;
+  try{const j=await lapPost({a:'lpset',id:p.id,name:p.name,lat:p.c[0],lon:p.c[1],dir:p.dir,len:p.len,pts:p.pts.map(q=>q[0]+','+q[1]).join(';')});if(j.ok){delete p.loc;pisteSave()}}catch(e){}}
+let lapBusy=false;
+async function lapSend(){if(lapBusy||!lapQ.length||!lapOk()||!navigator.onLine)return;lapBusy=true;const out=lapQ.slice(0,30);
+  try{const j=await lapPost({a:'lap',laps:out});if(j.ok){lapQ=lapQ.slice(out.length);store.set('edt_lapq',lapQ);if(j.tempi)lapBoardSet(j.tempi)}}catch(e){}finally{lapBusy=false}}
+function lapBoardSet(t){lapBoard=t||{};store.set('edt_lapboard',lapBoard)}
+async function pisteFetch(){if(!lapOk()||!navigator.onLine)return;
+  try{const j=await (await fetch(SERVER+'?'+new URLSearchParams({a:'lplist',g:crew.group}),{cache:'no-store'})).json();
+    if(!j.ok||!Array.isArray(j.piste)){lapSrv=false;store.set('edt_lapsrv',false);return}      // server non ancora aggiornato: tutto resta sul telefono
+    lapSrv=true;store.set('edt_lapsrv',true);
+    const srv=j.piste.map(x=>({id:x.id,name:x.name,c:[x.lat,x.lon],dir:x.dir,len:x.len,by:x.by,t:x.t,pts:String(x.pts||'').split(';').map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&isFinite(q[0])&&isFinite(q[1]))}));
+    const mine=piste.filter(p=>p.loc&&!srv.some(s=>s.id===p.id));piste=srv.concat(mine);pisteSave();lapBoardSet(j.tempi);
+    mine.forEach(pistaPost);lapSend();
+    if($('cronoSheet').classList.contains('open'))cronoRender();if(lapOpen&&$('lapSheet').classList.contains('open'))lapRender()}catch(e){}}
+setTimeout(pisteFetch,6000);setInterval(()=>{if(crono||$('cronoSheet').classList.contains('open'))pisteFetch();lapSend()},120000);
+window.addEventListener('online',()=>{lapSend();pisteFetch()});
+
+/* --- pannello Tempi sul giro --- */
+function cronoRender(){const B=$('cronoBody');let h='';
+  if(crono){const L=crono.laps,best=L.length?Math.min(...L.map(x=>x.ms)):null;
+    h+=`<div class="item" style="border:2px solid var(--yellow)"><div class="sw" style="background:var(--yellow)"></div><div style="min-width:0"><div class="name">⏱️ In corso: ${esc(crono.name)}</div><div class="meta">${L.length} ${L.length===1?'giro':'giri'}${best!=null?' · best '+fmtLap(best):''}${crono.lapStart?'':' · passa sul traguardo per partire'}</div></div><div class="acts"><button class="mini" data-a="tempi" data-id="${esc(crono.pid)}">Tempi</button><button class="mini del" data-a="stop">Stop</button></div></div>`}
+  const sorted=piste.slice().sort((a,b)=>me?hav(me,a.c)-hav(me,b.c):b.t-a.t);
+  h+='<h3>Piste</h3>'+(sorted.length?sorted.map(p=>{const my=lapDb[p.id],bo=(lapBoard[p.id]||{}).all||{},top=Object.entries(bo).sort((a,b)=>a[1].ms-b[1].ms)[0];
+    return `<div class="item"><div class="sw" style="background:#fff"></div><div style="min-width:0"><div class="name">🏁 ${esc(p.name)}</div><div class="meta">${km(p.len)}${me?' · a '+km(hav(me,p.c)):''}${my&&my.best?' · tuo best '+fmtLap(my.best):''}${top?' · record '+esc(top[0])+' '+fmtLap(top[1].ms):''}${p.loc?' · solo sul telefono':''}</div></div>
+      <div class="acts"><button class="mini ${crono&&crono.pid===p.id?'on':''}" data-a="go" data-id="${esc(p.id)}">${crono&&crono.pid===p.id?'In corso':'Parti'}</button><button class="mini" data-a="tempi" data-id="${esc(p.id)}">Tempi</button><button class="mini" data-a="see" data-id="${esc(p.id)}" aria-label="Vedi sulla mappa">👁</button></div></div>`}).join(''):'<div class="empty">Ancora nessuna pista.</div>');
+  h+=`<h3>Nuova pista</h3><p class="hint" style="margin-top:0">1. Premi Registra e fai un giro della pista (meglio due, passando sul traguardo).<br>2. Premi STOP, poi scegli qui sotto il giro registrato.<br>3. Tocca sulla mappa il punto di partenza/arrivo e dai un nome.<br>Da lì in poi chiunque nel gruppo arrivi in pista ha i suoi tempi sul giro.</p>`;
+  const rs=recs.slice(0,8);
+  h+=rs.length?rs.map(r=>`<div class="item"><div class="sw" style="background:${r.color||'var(--yellow)'}"></div><div style="min-width:0"><div class="name">${esc(r.name)}</div><div class="meta">${km(r.dist)} · ${fmtT(r.mt||r.time)}</div></div><div class="acts"><button class="mini" data-a="make" data-r="${esc(r.id)}">🏁 Usa</button></div></div>`).join(''):'<div class="empty">Nessun giro registrato: premi Registra e fai un giro della pista.</div>';
+  if(lapSrv===false)h+='<p class="hint">Le piste e i tempi per ora restano sul telefono: la classifica del gruppo arriva con l\'aggiornamento del server.</p>';
+  else if(!lapOk())h+='<p class="hint">Per la classifica del gruppo metti nome e codice gruppo in Tracce → Gruppo.</p>';
+  B.innerHTML=h}
+$('cronoBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,p=piste.find(x=>x.id===b.dataset.id);
+  if(a==='stop'){cronoStop();cronoRender();return}
+  if(a==='go'&&p){cronoStart(p);return}
+  if(a==='tempi'){lapShow(b.dataset.id);return}
+  if(a==='see'&&p){closeSheet();setFollow(false);fitPts(p.pts.length?p.pts:[p.c]);return}
+  if(a==='make'){const r=recs.find(x=>String(x.id)===b.dataset.r);if(r)cronoMake(r)}};
+$('cronoOpen').onclick=()=>{cronoRender();showSheet('cronoSheet');pisteFetch()};
+
+/* --- tempi di una pista: i miei giri e la classifica del gruppo --- */
+function lapShow(pid){lapOpen=pid;lapRender();showSheet('lapSheet');pisteFetch()}
+function rankRows(o,me2){const E=Object.entries(o||{}).sort((a,b)=>a[1].ms-b[1].ms);if(!E.length)return '<div class="empty">Ancora nessun tempo.</div>';
+  const b0=E[0][1].ms;return E.slice(0,20).map(([n,x],i)=>`<div class="rank"${n===me2?' style="border-color:var(--yellow)"':''}><b>${i<3?['🥇','🥈','🥉'][i]:i+1}</b><div><div class="name">${esc(n)}</div><div class="meta">${x.c||1} ${(x.c||1)===1?'giro':'giri'} · max ${x.v||0} km/h${i?' · '+fmtDelta(x.ms-b0):''}</div></div><b>${fmtLap(x.ms)}</b></div>`).join('')}
+function lapRender(){const pid=lapOpen,p=piste.find(x=>x.id===pid)||(crono&&crono.pid===pid?{id:pid,name:crono.name,len:crono.len}:null);const B=$('lapBody');if(!p){B.innerHTML='<div class="empty">Pista non trovata.</div>';return}
+  $('lapTitle').textContent=p.name;const my=lapsOf(pid),ses=crono&&crono.pid===pid?{t:crono.start,laps:crono.laps,live:1}:my.ses[0],bo=lapBoard[pid]||{};
+  let h=`<p class="hint" style="margin-top:0">${km(p.len||0)}${p.by?' · pista di '+esc(p.by):''}</p>`;
+  h+=`<div class="award"><div><small>🏆 Il mio best</small><b>${my.best?fmtLap(my.best):'–'}</b><small>${my.n||0} ${my.n===1?'giro':'giri'} in tutto</small></div><div><small>🚀 Velocità max</small><b>${my.v?my.v+' km/h':'–'}</b><small>sulla pista</small></div></div>`;
+  if(ses&&ses.laps.length){const best=Math.min(...ses.laps.map(x=>x.ms));
+    h+=`<h3>${ses.live?'Sessione in corso':'Ultima sessione · '+new Date(ses.t).toLocaleDateString('it-IT')}</h3>`+ses.laps.map((x,i)=>`<div class="rank"${x.ms===best?' style="border-color:var(--green)"':''}><b>${i+1}</b><div><div class="name">${fmtLap(x.ms)}${x.ms===best?' · best':''}</div><div class="meta">max ${x.v} km/h${x.d?' · '+km(x.d):''}${x.ms!==best?' · '+fmtDelta(x.ms-best):''}</div></div><b style="color:${x.ms===best?'var(--green)':'var(--muted)'}">${x.ms===best?'★':''}</b></div>`).join('')}
+  else h+='<div class="empty" style="margin-top:8px">Nessun giro ancora: premi Parti e passa sul traguardo.</div>';
+  if(lapOk()&&lapSrv!==false){h+='<h3>Oggi nel gruppo</h3>'+rankRows(bo.day,crew.name)+'<h3>Record di sempre</h3>'+rankRows(bo.all,crew.name)}
+  h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">${crono&&crono.pid===pid?'<button class="wide-btn" data-a="stop" style="margin:0;border-color:var(--red);color:#ff8a80">■ Ferma</button>':'<button class="wide-btn go" data-a="go" style="margin:0">⏱️ Parti</button>'}<button class="wide-btn" data-a="share" style="margin:0">📲 Manda i tempi</button></div>
+    <button class="wide-btn" data-a="del" style="margin-top:8px">🗑 Togli la pista</button>`;
+  B.innerHTML=h}
+$('lapBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,pid=lapOpen,p=piste.find(x=>x.id===pid);
+  if(a==='go'&&p){cronoStart(p);return}
+  if(a==='stop'){cronoStop(true);lapRender();return}
+  if(a==='share'){const my=lapsOf(pid),bo=(lapBoard[pid]||{}),E=Object.entries(bo.day||{}).sort((x,y)=>x[1].ms-y[1].ms),ses=crono&&crono.pid===pid?crono.laps:(my.ses[0]||{laps:[]}).laps,m=['🥇','🥈','🥉'];
+    const t=`⏱️ ${p?p.name:'Pista'}\n\n`+(E.length?'Oggi:\n'+E.slice(0,10).map(([n,x],i)=>`${m[i]||(i+1)+'.'} ${n}: ${fmtLap(x.ms)} · max ${x.v} km/h`).join('\n')+'\n\n':'')+(ses.length?`I miei giri: ${ses.map(x=>fmtLap(x.ms)).join(' · ')}\n`:'')+(my.best?`Il mio best: ${fmtLap(my.best)}\n`:'')+`\nTranquilli, è un giro easy 🍺\n${location.origin+location.pathname}`;
+    use('lapshare');if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return}
+  if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=lapOk()&&p&&!p.loc?'Sicuro? La tolgo a tutto il gruppo':'Sicuro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='🗑 Togli la pista'},4000);return}
+    if(crono&&crono.pid===pid)cronoStop(true);piste=piste.filter(x=>x.id!==pid);pisteSave();closeSheet();toast('Pista tolta',1800);
+    if(p&&!p.loc&&lapOk())lapPost({a:'lpdel',id:pid}).catch(()=>{})}};
+setTimeout(()=>{try{cronoDraw()}catch(e){}cronoUI();if(crono){startGPS();toast('⏱️ Cronometro ancora attivo: '+crono.name,2500)}},1500);
 // stato per l'app Android (APK): le dice se c'è qualcosa da tenere vivo a schermo spento
-window.edtStato=()=>({giro:!!rec,gruppo:!!sharing,naviga:!!dest,traccia:gpx.some(x=>x.id===active&&x.vis&&x.pts.length>1)});
+window.edtStato=()=>({giro:!!rec||!!crono,gruppo:!!sharing,naviga:!!dest,traccia:gpx.some(x=>x.id===active&&x.vis&&x.pts.length>1)});
 if(location.hash==='#debug')window._edt={get lastKmh(){return lastKmh},get motionOn(){return motionOn},get impactAt(){return impactAt},closeSheet,setFollow,ping,riders,behindSince,checkAlerts,get me(){return me}};
 })();
 </script>
