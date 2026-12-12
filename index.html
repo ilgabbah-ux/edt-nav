@@ -728,7 +728,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v90';
+const APPV='edt-nav-app-v91';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1518,13 +1518,15 @@ async function downloadZone(t,auto){
     for(let z=9;z<=maxz;z++)for(const [zz,x,y] of zoneTiles(t.pts,z))urls.push(tiles[(x+y)%tiles.length].replace('{z}',zz).replace('{x}',x).replace('{y}',y));
   }
   if(sty.glyphs)['Noto Sans Regular','Noto Sans Bold'].forEach(f=>['0-255','256-511','8192-8447'].forEach(r=>urls.push(sty.glyphs.replace('{fontstack}',encodeURIComponent(f)).replace('{range}',r))));
-  const list=[...new Set(urls)].slice(0,5000);
+  // solo i pezzi che il telefono conserva (gli stessi del service worker): niente traffico TomTom (ttraf://, è in diretta e non si salva)
+  const keepable=u=>/^https:/.test(u)&&/edt-nav\/grade\/|openfreemap\.org\/planet\/.+\.pbf|openfreemap\.org\/fonts|elevation-tiles-prod|opentopomap\.org|tile\.openstreetmap\.org|arcgisonline\.com|tile-cyclosm|waymarkedtrails/.test(u);
+  const list=[...new Set(urls)].filter(keepable).slice(0,5000);
   if(S.grades)EDTGRADE.along(t.pts);fuelLoad(t,true);
   zoneBusy=true;$('zoneDl').classList.add('busy');
   let done=0,bad=0,i=0;
   const show=()=>{$('zoneDl').textContent='📥 Scarico la zona… '+Math.round(done/list.length*100)+'%'};show();
   const worker=async()=>{while(i<list.length){const u=list[i++];
-    try{const r=await fetch(u,{mode:'cors'});if(!r.ok&&r.status!==404&&r.status!==204)bad++}catch(e){bad++}
+    let ok=false;for(let k=0;k<3&&!ok;k++){if(k)await new Promise(z=>setTimeout(z,1500*k));try{const r=await fetch(u,{mode:'cors'});ok=r.ok||r.status===404||r.status===204}catch(e){}}if(!ok)bad++;
     done++;if(done%10===0)show()}};
   await Promise.all(Array.from({length:6},worker));
   zoneBusy=false;$('zoneDl').classList.remove('busy');
