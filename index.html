@@ -483,7 +483,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <button class="wide-btn" id="zoneDl" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Scarica la zona del giro (per quando non c'è campo)</button>
   <button class="wide-btn" id="posShare" style="margin-top:8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/></svg> Manda la mia posizione (WhatsApp…)</button>
   </div>
-  <input type="file" id="fileIn" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple hidden>
+  <input type="file" id="fileIn" multiple hidden><!-- niente accept: Android vede molti .gpx come "File BIN" (octet-stream) e li nasconde; il controllo lo fa loadFiles -->
   <div class="shtab" data-t="gruppo" hidden>
   <h3 style="margin-top:0">Giri programmati</h3>
   <div id="planList"></div>
