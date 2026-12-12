@@ -20,6 +20,7 @@ function doGet(e) {
     else if (p.a === 'stats') out = statsGet(p);
     else if (p.a === 'plist') out = planList(p);
     else if (p.a === 'ptrk') out = planTrk(p);
+    else if (p.a === 'lplist') out = pisteList(p);
     else out = { ok: true, msg: 'EDT Nav server attivo' };
   } catch (err) {
     out = { ok: false, error: String(err) };
@@ -125,6 +126,9 @@ function doPost(e) {
     else if (b.a === 'pset') out = planSet(b);
     else if (b.a === 'pdel') out = planDel(b);
     else if (b.a === 'prsvp') out = planRsvp(b);
+    else if (b.a === 'lpset') out = pistaSet(b);
+    else if (b.a === 'lpdel') out = pistaDel(b);
+    else if (b.a === 'lap') out = lapAdd(b);
     else if (b.key !== EXPORT_KEY) out = { ok: false, error: 'codice' };
     else if (b.a === 'save') out = saveRide(b);
     else if (b.a === 'blist') out = listRides(b);
@@ -303,6 +307,69 @@ function planTrk(p) {
   var it = planDir().getFilesByName('trk-' + clean(p.id, 20) + '.txt'); if (!it.hasNext()) return { ok: false, error: 'nessuna' };
   var t = it.next().getBlob().getDataAsString(), i = t.indexOf('\n');
   return { ok: true, pts: i < 0 ? t : t.slice(0, i), w: i < 0 ? '' : t.slice(i + 1) };
+}
+
+/* ---------- tempi sul giro in pista: piste del gruppo e classifica dei best ----------
+   tracks/Giri EDT Nav/Piste/piste-<gruppo>.json (pista: nome, traguardo, senso, lunghezza, traccia semplificata)
+   e tempi-<gruppo>.json (best di sempre e best di oggi per pilota e pista). Chiunque nel gruppo può crearle o toglierle. */
+function lapDir() { return sub(sub(DriveApp.getFolderById(TRACKS_ROOT), 'Giri EDT Nav'), 'Piste'); }
+function lapFile(g, k) { var d = lapDir(), n = k + '-' + g + '.json', it = d.getFilesByName(n); return it.hasNext() ? it.next() : d.createFile(n, k === 'piste' ? '[]' : '{}', 'application/json'); }
+function lapRead(f, d) { try { return JSON.parse(f.getBlob().getDataAsString() || d); } catch (e) { return JSON.parse(d); } }
+function lapToday() { return Utilities.formatDate(new Date(), 'Europe/Rome', 'yyyy-MM-dd'); }
+function lapBoard(g, ids) {
+  var tm = lapRead(lapFile(g, 'tempi'), '{}'), out = {}, today = lapToday();
+  ids.forEach(function (id) { var x = tm[id]; if (x) out[id] = { all: x.all || {}, day: x.day === today ? (x.today || {}) : {} }; });
+  return out;
+}
+function pistaSet(b) {
+  var who = clean(b.n, 20); if (!who) return { ok: false, error: 'nome' };
+  var name = txt(b.name, 40), lat = num(b.lat), lon = num(b.lon), dir = num(b.dir), len = num(b.len), pts = String(b.pts || '');
+  if (!name || lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180 || dir === null || !len || len < 100 || len > 30000) return { ok: false, error: 'pista' };
+  if (pts.length < 10 || pts.length > 60000 || !/^[\d.,;\-]+$/.test(pts)) return { ok: false, error: 'traccia' };
+  var g = key(b.g || 'EDT'), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var f = lapFile(g, 'piste'), list = lapRead(f, '[]'), id = clean(b.id, 24), now = Date.now();
+    var x = id ? list.filter(function (y) { return y.id === id; })[0] : null;
+    if (!x) { if (list.length >= 40) return { ok: false, error: 'troppe' }; x = { id: id || ('L' + now.toString(36)), by: who, t: now }; list.push(x); }
+    x.name = name; x.lat = Math.round(lat * 1e6) / 1e6; x.lon = Math.round(lon * 1e6) / 1e6; x.dir = Math.round(dir) % 360; x.len = Math.round(len); x.pts = pts; x.ed = who; x.u = now;
+    f.setContent(JSON.stringify(list));
+    return { ok: true, pista: { id: x.id } };
+  } finally { lock.releaseLock(); }
+}
+function pistaDel(b) {
+  var g = key(b.g || 'EDT'), id = clean(b.id, 24), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var f = lapFile(g, 'piste'), list = lapRead(f, '[]'), left = list.filter(function (y) { return y.id !== id; });
+    if (left.length !== list.length) f.setContent(JSON.stringify(left));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+function lapAdd(b) {
+  var who = clean(b.n, 20); if (!who) return { ok: false, error: 'nome' };
+  var laps = Array.isArray(b.laps) ? b.laps.slice(0, 30) : [], g = key(b.g || 'EDT'), lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    var piste = lapRead(lapFile(g, 'piste'), '[]'), lens = {}; piste.forEach(function (p) { lens[p.id] = p.len; });
+    var f = lapFile(g, 'tempi'), tm = lapRead(f, '{}'), today = lapToday();
+    laps.forEach(function (l) {
+      var pid = clean(l.p, 24), ms = Math.round(num(l.ms) || 0), v = Math.round(num(l.v) || 0);
+      if (!lens[pid] || ms < 10000 || ms > 3600000 || v < 0 || v > 250) return;
+      if (lens[pid] / (ms / 1000) * 3.6 > 160) return;                       // giro impossibile (GPS impazzito)
+      var x = tm[pid] || (tm[pid] = { all: {}, day: today, today: {} });
+      if (x.day !== today) { x.day = today; x.today = {}; }
+      [x.all, x.today].forEach(function (o) {
+        var r = o[who] || (o[who] = { ms: ms, v: v, c: 0, t: Date.now() });
+        if (ms < r.ms) { r.ms = ms; r.t = Date.now(); }
+        r.v = Math.max(r.v || 0, v); r.c = (r.c || 0) + 1;
+      });
+    });
+    for (var k in tm) if (!lens[k]) delete tm[k];
+    f.setContent(JSON.stringify(tm));
+    return { ok: true, tempi: lapBoard(g, Object.keys(lens)) };
+  } finally { lock.releaseLock(); }
+}
+function pisteList(p) {
+  var g = key(p.g || 'EDT'), list = lapRead(lapFile(g, 'piste'), '[]');
+  return { ok: true, piste: list, tempi: lapBoard(g, list.map(function (x) { return x.id; })) };
 }
 
 // Da eseguire una volta dall'editor: chiede il permesso di scrivere su Drive (classifica e backup dei giri)
