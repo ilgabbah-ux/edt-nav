@@ -1586,9 +1586,10 @@ function trailParam(){
   return t.map(p=>p[0]+','+p[1]+','+Math.round((Date.now()-p[2])/1000)).join(';');
 }
 function netUI(){$('netPill').hidden=!(sharing&&(netFail>=2||!navigator.onLine))}
+function inPista(){try{return !!crono}catch(e){return false}}
 async function ping(force){
   if(!sharing||pinging||!SERVER.startsWith('http')||grpBad(crew.group))return;
-  if(!force&&Date.now()-lastPing<(S.saver?45000:14000))return;
+  if(!force&&Date.now()-lastPing<(inPista()?5000:S.saver?45000:14000))return;   // in pista ogni 5 s: gli altri ti vedono girare quasi dal vivo
   if(!navigator.onLine){netFail=Math.max(netFail,2);trailAdd();netUI();return}
   pinging=true;lastPing=Date.now();
   const q=new URLSearchParams({a:'ping',id:crew.id,g:crew.group,n:crew.name,no:crew.no,sos:sos?'1':'0',r:sos?sosR:'',ro:crew.role||''});
@@ -2892,7 +2893,8 @@ function pistaGeo(){const f=[];
 function cronoDraw(){if(!mapReady)return;
   if(!map.getSource('piste')){map.addSource('piste',{type:'geojson',data:EMPTY});
     map.addLayer({id:'piste-draft',type:'line',source:'piste',filter:['==',['get','k'],'draft'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffd21f','line-width':6,'line-opacity':.9}});
-    map.addLayer({id:'piste-line',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:12,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['case',['get','on'],4,2.5],'line-opacity':['case',['get','on'],.9,.6],'line-dasharray':[2,1.5]}});
+    map.addLayer({id:'piste-case',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:10,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,4,14,9,18,16]}});
+    map.addLayer({id:'piste-line',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:10,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6d00','line-width':['interpolate',['linear'],['zoom'],10,2,14,5,18,10]}});
     map.addLayer({id:'piste-gate0',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,5,18,12]}});
     map.addLayer({id:'piste-gate1',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],13,5,18,12],'line-dasharray':[1,1]}});
     map.addLayer({id:'piste-lbl',type:'symbol',source:'piste',filter:['==',['get','k'],'lbl'],minzoom:11,layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,1.2],'text-anchor':'top'},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':2.5}})}
@@ -2944,6 +2946,7 @@ function cronoNear(pt,kmh){if(!piste.length||kmh<4)return;
     cronoStart(p,true);return}}
 function cronoStart(p,auto){if(auto){if(crono)return;
     crono={pid:p.id,name:p.name,c:p.c,dir:p.dir,len:p.len,start:Date.now(),laps:[],lapStart:null};store.set('edt_crono',crono);
+    if(crew.name&&!sharing){setSharing(true);crono.shOn=1;store.set('edt_crono',crono)}
     wake();cronoUI();try{cronoDraw()}catch(e){}use('crono');buzz(150);say('Pista '+p.name+'. Il tempo parte sul traguardo');
     toast('⏱️ Pista '+p.name+': il tempo parte quando passi sul traguardo 🏁'+(crew.name?'':' · scrivi il tuo nome in Gruppo per la classifica'),4500);return}
 if(crono&&crono.pid===p.id){lapShow(p.id);return}if(crono)cronoStop(true);
@@ -2951,7 +2954,7 @@ if(crono&&crono.pid===p.id){lapShow(p.id);return}if(crono)cronoStop(true);
   startGPS();wake();cronoUI();try{cronoDraw()}catch(e){}closeSheet();use('crono');
   toast('⏱️ Cronometro pronto: parte quando passi sul traguardo 🏁',3500);
   if(me&&hav(me,p.c)<2000&&follow===false)setFollow(true)}
-function cronoStop(quiet){if(!crono)return;const g=crono;crono=null;if(!quiet){nearAsk[g.pid]=Date.now();store.set('edt_crono_ask',nearAsk)}store.set('edt_crono',null);cronoFlash=null;
+function cronoStop(quiet){if(!crono)return;const g=crono;crono=null;if(!quiet){nearAsk[g.pid]=Date.now();store.set('edt_crono_ask',nearAsk)}store.set('edt_crono',null);cronoFlash=null;if(g.shOn&&sharing)setSharing(false);
   if(g.laps.length){const my=lapsOf(g.pid);my.ses.unshift({t:g.start,laps:g.laps});my.ses=my.ses.slice(0,15);store.set('edt_laps',lapDb)}
   cronoUI();try{cronoDraw()}catch(e){}
   if(!quiet&&g.laps.length)lapShow(g.pid);else if(!quiet)toast('Cronometro fermato',1500)}
