@@ -503,13 +503,13 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <div class="form">
     <label>Nome<input id="fName" maxlength="20" placeholder="Ilgabbah" autocomplete="nickname"></label>
     <label>Numero<input id="fNo" maxlength="4" inputmode="numeric" placeholder="69"></label>
-    <label>Codice gruppo<input id="fGroup" maxlength="120" placeholder="incolla qui il link del gruppo"></label>
+    <label hidden>Codice gruppo<input id="fGroup" maxlength="120" readonly></label>
     <label>Avvisa se indietro da 5 min di<select id="fGap"><option value="0">Mai</option><option value="2000">2 km</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="20000">20 km</option></select></label>
     <label>Ruolo nel giro<select id="fRole"><option value="">Nessuno</option><option value="A">Apripista (davanti)</option><option value="S">Scopa (chiude il gruppo)</option></select></label>
   </div>
-  <button class="wide-btn" id="grpInvite" style="margin-bottom:8px">📲 Link del gruppo per un amico</button>
+  <button class="wide-btn" id="grpInvite" style="margin-bottom:8px">📲 Manda l'app a un amico</button>
   <button class="share" id="shareToggle">Condividi la mia posizione</button>
-  <p class="hint" id="shareHint">Ti vede solo chi è entrato col link del gruppo. Si spegne quando premi di nuovo.</p>
+  <p class="hint" id="shareHint">Ti vede chi ha EDT Nav. Si spegne quando premi di nuovo.</p>
   <div class="list" id="crewList" style="margin-top:8px"></div>
   <button class="wide-btn" id="rankOpen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8M9 18h6"/></svg> Classifica del gruppo</button>
   </div>
@@ -590,7 +590,7 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
     <div class="stepn">1 DI 3 · CHI SEI</div>
     <p class="hint">Così il gruppo ti riconosce sulla mappa.</p>
     <div class="form"><label>Nome<input id="oName" maxlength="20" placeholder="Ilgabbah" autocomplete="nickname"></label><label>Numero<input id="oNo" maxlength="4" inputmode="numeric" placeholder="69"></label>
-      <label style="grid-column:1/-1">Codice gruppo<input id="oGroup" maxlength="120" placeholder="incolla qui il link del gruppo"></label></div>
+      <label hidden>Codice gruppo<input id="oGroup" maxlength="120" readonly></label></div>
     <button class="wide-btn go" id="oNext1">Avanti ›</button>
   </div>
   <div data-s="2" hidden>
@@ -754,7 +754,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v92';
+const APPV='edt-nav-app-v93';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -1452,23 +1452,29 @@ $('eSave').onclick=()=>{
 const SERVER='https://script.google.com/macros/s/AKfycbw1aFw-TNfK9Mvw0yMtMcV9vzcmpgvjvzPbPHqwVyySgCWcK8icwWUi1LO4ASF1Sg384Q/exec';
 const crew=Object.assign({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'',no:'',group:'',gap:5000},store.get('edt_crew',{}));
 if(!store.get('edt_crew_v2',false)){if(crew.gap>0&&crew.gap<5000)crew.gap=5000;store.set('edt_crew_v2',true)}
+// v93: un solo gruppo per tutti, già dentro l'app (maiuscole e minuscole non contano). Niente più link o codice da incollare.
+const GRUPPO='Edt2027';
+let grpOld=null;
+if(String(crew.group||'').toLowerCase()!==GRUPPO.toLowerCase()){grpOld=crew.group||'';crew.group=GRUPPO;
+  // le piste del vecchio gruppo le porto nel nuovo: le segno come "da mandare" e partono al prossimo collegamento
+  try{const P=store.get('edt_piste',[]);P.forEach(p=>p.loc=1);store.set('edt_piste',P)}catch(e){}}
 store.set('edt_crew',crew);
 // invito dal link del giro (…/edt-nav/?giro=ID&g=GRUPPO): entro nel gruppo giusto e poi mostro il giro
-// codice del gruppo: arriva col link (…/edt-nav/?g=CODICE). "EDT" da solo era pubblico (si legge nel codice dell'app): non si usa più
+// i vecchi link col ?g= funzionano ancora per aprire il giro, ma il gruppo resta sempre Edt2027
 const grpParse=v=>{v=String(v||'').trim();const m=v.match(/[?&]g=([^&#\s]+)/);return m?decodeURIComponent(m[1]).trim():v};   // accetta il codice o il link intero incollato
-const grpBad=g=>!g||/^edt$/i.test(String(g).trim());
-const gName=()=>grpBad(crew.group)?'—':String(crew.group).split('-')[0].toUpperCase();   // nome da mostrare, senza la parte segreta
+const grpBad=g=>!g;
+const gName=()=>'EDT';
 let grpJoined=false;
-function grpBlock(){if(!grpBad(crew.group))return false;toast('Per il gruppo serve il link del gruppo: aprilo dalla chat EDT',4500);return true}
+function grpBlock(){return false}
 const INV=(()=>{try{const q=new URLSearchParams(location.search),id=q.get('giro'),g=(q.get('g')||'').trim();if(!id&&!g)return null;history.replaceState(history.state,'',location.pathname+location.hash);
-  if(g&&!grpBad(g)&&g!==crew.group){crew.group=g;store.set('edt_crew',crew);grpJoined=true}return id?{id,g}:null}catch(e){return null}})();
+  return id?{id,g:GRUPPO}:null}catch(e){return null}})();
 let pendPoi=[],pendDel=null;let sosR=store.get('edt_sos_r','FERMO'),pendMsg=null,pendRv=null,rally=null,rallySeen=store.get('edt_rally_seen',0),rallyMk=null,lastAcc=null;const msgSeen={};let sharing=store.get('edt_share',false),sos=store.get('edt_sos',false),pinging=false,lastPing=0,netFail=0;
 const riders={};      // id -> {d, mk}
 const behindSent={},silentSent={},sosSeen={};
 $('fRole').value=crew.role||'';$('fName').value=crew.name;$('fNo').value=crew.no;$('fGroup').value=crew.group;$('fGap').value=String(crew.gap);
 ['fName','fNo','fGroup','fGap','fRole'].forEach(id=>$(id).addEventListener('change',()=>{
   const oldG=crew.group;
-  crew.name=$('fName').value.trim();crew.no=$('fNo').value.trim();crew.group=grpParse($('fGroup').value);$('fGroup').value=crew.group;crew.gap=+$('fGap').value;crew.role=$('fRole').value;
+  crew.name=$('fName').value.trim();crew.no=$('fNo').value.trim();crew.group=GRUPPO;crew.gap=+$('fGap').value;crew.role=$('fRole').value;
   store.set('edt_crew',crew);coneUpdate();
   if(oldG!==crew.group){clearRiders();if(sharing)ping(true)}
 }));
@@ -1494,9 +1500,9 @@ function setSharing(v){
 }
 $('shareToggle').onclick=()=>setSharing(!sharing);
 // link per far entrare un amico nel gruppo (il codice non si vede: è dentro il link)
-$('grpInvite').onclick=()=>{if(grpBlock())return;const u=location.origin+location.pathname+'?g='+encodeURIComponent(crew.group),t='🏍️ EDT Nav: apri questo link per entrare nel gruppo '+gName()+' (vale solo per noi, non giratelo fuori)\n'+u;
+$('grpInvite').onclick=()=>{const u=location.origin+location.pathname,t='🏍️ EDT Nav: apri questo link e sei già nel gruppo EDT\n'+u;
   if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')};
-setTimeout(()=>{if(grpJoined)toast('✅ Sei nel gruppo '+gName(),3500);else if(/^edt$/i.test(crew.group||'')&&!store.get('edt_grp_avviso',false)){store.set('edt_grp_avviso',true);toast('Il gruppo ora è privato: incolla il link della chat EDT in Gruppo → Codice gruppo',6000)}},2500);
+if(grpOld!==null&&grpOld)setTimeout(()=>toast('✅ Ora siete tutti nel gruppo EDT: niente più link o codice',4000),2500);
 $('shareBtn').onclick=()=>{openSheet('gruppo');if(!sharing)setTimeout(()=>$('fName').scrollIntoView({block:'center'}),300)};
 $('shTabs').onclick=e=>{const b=e.target.closest('button');if(b)shTab(b.dataset.t)};
 let sosArmed=false;
@@ -1580,9 +1586,10 @@ function trailParam(){
   return t.map(p=>p[0]+','+p[1]+','+Math.round((Date.now()-p[2])/1000)).join(';');
 }
 function netUI(){$('netPill').hidden=!(sharing&&(netFail>=2||!navigator.onLine))}
+function inPista(){try{return !!crono}catch(e){return false}}
 async function ping(force){
   if(!sharing||pinging||!SERVER.startsWith('http')||grpBad(crew.group))return;
-  if(!force&&Date.now()-lastPing<(S.saver?45000:14000))return;
+  if(!force&&Date.now()-lastPing<(inPista()?5000:S.saver?45000:14000))return;   // in pista ogni 5 s: gli altri ti vedono girare quasi dal vivo
   if(!navigator.onLine){netFail=Math.max(netFail,2);trailAdd();netUI();return}
   pinging=true;lastPing=Date.now();
   const q=new URLSearchParams({a:'ping',id:crew.id,g:crew.group,n:crew.name,no:crew.no,sos:sos?'1':'0',r:sos?sosR:'',ro:crew.role||''});
@@ -1699,7 +1706,7 @@ function renderCrew(){
   const n=Object.keys(riders).length;$('crewCount').textContent=n;
   const cl=$('crewList');
   if(!sharing){cl.innerHTML='';return}
-  cl.innerHTML=n?'':`<div class="empty">Nessun altro nel gruppo ${esc(gName())} per ora. Gli amici entrano aprendo il link del gruppo.</div>`;
+  cl.innerHTML=n?'':`<div class="empty">Nessun altro nel gruppo ${esc(gName())} per ora. Gli amici compaiono appena aprono EDT Nav e condividono la posizione.</div>`;
   Object.values(riders).sort((a,b)=>a.d.n.localeCompare(b.d.n)).forEach(({d})=>{
     const el=document.createElement('div');el.className='item';
     const dist=me?km(hav(me,[d.lat,d.lon])):'–',rm=rallyMin([d.lat,d.lon],d.s||0);
@@ -2201,7 +2208,7 @@ function onbPaint(){$('oGps').classList.toggle('ok',!!me);$('oGps').querySelecto
   $('oAwake').classList.toggle('ok',S.keepAwake===true);$('oAwake').querySelector('button').textContent=S.keepAwake===true?'✓':'Attiva'}
 function onbOpen(){$('oName').value=crew.name||'';$('oNo').value=crew.no||'';$('oGroup').value=grpBad(crew.group)?'':crew.group;onbStep(1);showSheet('onbSheet')}
 $('oNext1').onclick=()=>{const n=$('oName').value.trim();if(!n){toast('Scrivi il tuo nome',1800);$('oName').focus();return}
-  crew.name=n;crew.no=$('oNo').value.trim();crew.group=grpParse($('oGroup').value);store.set('edt_crew',crew);
+  crew.name=n;crew.no=$('oNo').value.trim();crew.group=GRUPPO;store.set('edt_crew',crew);
   $('fName').value=crew.name;$('fNo').value=crew.no;$('fGroup').value=crew.group;coneUpdate();onbStep(2)};
 $('oGps').onclick=()=>{startGPS();setTimeout(onbPaint,2500);setTimeout(onbPaint,6000)};
 $('oShare').onclick=()=>{if(!sharing){S.keepAwake=S.keepAwake==null?false:S.keepAwake;setSharing(true)}onbPaint()};
@@ -2886,7 +2893,8 @@ function pistaGeo(){const f=[];
 function cronoDraw(){if(!mapReady)return;
   if(!map.getSource('piste')){map.addSource('piste',{type:'geojson',data:EMPTY});
     map.addLayer({id:'piste-draft',type:'line',source:'piste',filter:['==',['get','k'],'draft'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffd21f','line-width':6,'line-opacity':.9}});
-    map.addLayer({id:'piste-line',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:12,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['case',['get','on'],4,2.5],'line-opacity':['case',['get','on'],.9,.6],'line-dasharray':[2,1.5]}});
+    map.addLayer({id:'piste-case',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:10,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,4,14,9,18,16]}});
+    map.addLayer({id:'piste-line',type:'line',source:'piste',filter:['==',['get','k'],'line'],minzoom:10,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff6d00','line-width':['interpolate',['linear'],['zoom'],10,2,14,5,18,10]}});
     map.addLayer({id:'piste-gate0',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],13,5,18,12]}});
     map.addLayer({id:'piste-gate1',type:'line',source:'piste',filter:['==',['get','k'],'gate'],paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],13,5,18,12],'line-dasharray':[1,1]}});
     map.addLayer({id:'piste-lbl',type:'symbol',source:'piste',filter:['==',['get','k'],'lbl'],minzoom:11,layout:{'text-field':['get','name'],'text-font':['Noto Sans Bold'],'text-size':13,'text-offset':[0,1.2],'text-anchor':'top'},paint:{'text-color':'#111','text-halo-color':'#fff','text-halo-width':2.5}})}
@@ -2930,18 +2938,23 @@ function lapMark(t){const g=crono;
   say('Giro '+g.laps.length+': '+sayLap(ms)+(isPb&&pb!=null?'. Nuovo record!':isBest&&sesBest!=null?'. Miglior giro!':sesBest!=null?'. Più '+((ms-sesBest)/1000).toFixed(1).replace('.',' e '):''));
   lapQ.push({p:g.pid,ms,v:lap.v,at:lap.at});store.set('edt_lapq',lapQ);lapSend();
   if(lapOpen===g.pid&&$('lapSheet').classList.contains('open'))lapRender()}
-// sei arrivato a una pista: ti chiedo se far partire il cronometro (una volta ogni 3 ore per pista)
+// v93: sei arrivato a una pista e ti muovi: il cronometro si prepara da solo e parte al passaggio sul traguardo.
+// Se lo fermi tu con ✕, per quella pista non riparte da solo per 30 minuti.
 const nearAsk=store.get('edt_crono_ask',{});
 function cronoNear(pt,kmh){if(!piste.length||kmh<4)return;
-  for(const p of piste){if(hav(pt,p.c)>150||Date.now()-(nearAsk[p.id]||0)<3*3600e3)continue;
-    nearAsk[p.id]=Date.now();store.set('edt_crono_ask',nearAsk);
-    ask('crono','⏱️ Sei alla pista '+p.name+': faccio partire i tempi sul giro?','Parti',()=>cronoStart(p),'No',null);return}}
-function cronoStart(p){if(crono&&crono.pid===p.id){lapShow(p.id);return}if(crono)cronoStop(true);
+  for(const p of piste){if(hav(pt,p.c)>150||Date.now()-(nearAsk[p.id]||0)<30*60e3)continue;
+    cronoStart(p,true);return}}
+function cronoStart(p,auto){if(auto){if(crono)return;
+    crono={pid:p.id,name:p.name,c:p.c,dir:p.dir,len:p.len,start:Date.now(),laps:[],lapStart:null};store.set('edt_crono',crono);
+    if(crew.name&&!sharing){setSharing(true);crono.shOn=1;store.set('edt_crono',crono)}
+    wake();cronoUI();try{cronoDraw()}catch(e){}use('crono');buzz(150);say('Pista '+p.name+'. Il tempo parte sul traguardo');
+    toast('⏱️ Pista '+p.name+': il tempo parte quando passi sul traguardo 🏁'+(crew.name?'':' · scrivi il tuo nome in Gruppo per la classifica'),4500);return}
+if(crono&&crono.pid===p.id){lapShow(p.id);return}if(crono)cronoStop(true);
   crono={pid:p.id,name:p.name,c:p.c,dir:p.dir,len:p.len,start:Date.now(),laps:[],lapStart:null};store.set('edt_crono',crono);
   startGPS();wake();cronoUI();try{cronoDraw()}catch(e){}closeSheet();use('crono');
   toast('⏱️ Cronometro pronto: parte quando passi sul traguardo 🏁',3500);
   if(me&&hav(me,p.c)<2000&&follow===false)setFollow(true)}
-function cronoStop(quiet){if(!crono)return;const g=crono;crono=null;store.set('edt_crono',null);cronoFlash=null;
+function cronoStop(quiet){if(!crono)return;const g=crono;crono=null;if(!quiet){nearAsk[g.pid]=Date.now();store.set('edt_crono_ask',nearAsk)}store.set('edt_crono',null);cronoFlash=null;if(g.shOn&&sharing)setSharing(false);
   if(g.laps.length){const my=lapsOf(g.pid);my.ses.unshift({t:g.start,laps:g.laps});my.ses=my.ses.slice(0,15);store.set('edt_laps',lapDb)}
   cronoUI();try{cronoDraw()}catch(e){}
   if(!quiet&&g.laps.length)lapShow(g.pid);else if(!quiet)toast('Cronometro fermato',1500)}
