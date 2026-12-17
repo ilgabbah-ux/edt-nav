@@ -754,7 +754,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v93';
+const APPV='edt-nav-app-v94';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -2868,6 +2868,7 @@ window.addEventListener('online',()=>planFetch(true));
    l'istante esatto lo ricavo tra i due fix GPS a cavallo della linea, così l'errore resta sui decimi.
    Le piste e i best stanno sul server del gruppo (Drive, cartella "Piste"); i giri restano anche sul telefono. */
 let piste=store.get('edt_piste',[]),crono=store.get('edt_crono',null),lapDb=store.get('edt_laps',{}),lapQ=store.get('edt_lapq',[]);
+let pisteDel=store.get('edt_piste_del',{});   // v94: piste tolte da me: non le riprendo dal server e ripeto la cancellazione finché non sparisce
 let cronoDraft=null,lapBoard=store.get('edt_lapboard',{}),lapSrv=store.get('edt_lapsrv',null),cronoSaveAt=0,cronoFlash=null,lapOpen=null;
 const GATE=20,LAPMIN=10000;
 const fmtLap=ms=>{const d=Math.max(0,Math.round(ms/100)),m=Math.floor(d/600),s=Math.floor(d%600/10);return m+':'+String(s).padStart(2,'0')+'.'+(d%10)};
@@ -2996,7 +2997,10 @@ async function pisteFetch(){if(!lapOk()||!navigator.onLine)return;
     if(!j.ok||!Array.isArray(j.piste)){lapSrv=false;store.set('edt_lapsrv',false);return}      // server non ancora aggiornato: tutto resta sul telefono
     lapSrv=true;store.set('edt_lapsrv',true);
     const srv=j.piste.map(x=>({id:x.id,name:x.name,c:[x.lat,x.lon],dir:x.dir,len:x.len,by:x.by,t:x.t,pts:String(x.pts||'').split(';').map(q=>q.split(',').map(Number)).filter(q=>q.length===2&&isFinite(q[0])&&isFinite(q[1]))}));
-    const mine=piste.filter(p=>p.loc&&!srv.some(s=>s.id===p.id));piste=srv.concat(mine);pisteSave();lapBoardSet(j.tempi);
+    const old=Date.now()-30*864e5;for(const id in pisteDel)if(pisteDel[id]<old)delete pisteDel[id];store.set('edt_piste_del',pisteDel);
+    srv.filter(x=>pisteDel[x.id]).forEach(x=>lapPost({a:'lpdel',id:x.id}).catch(()=>{}));
+    const srvOk=srv.filter(x=>!pisteDel[x.id]);
+    const mine=piste.filter(p=>p.loc&&!pisteDel[p.id]&&!srv.some(s=>s.id===p.id));piste=srvOk.concat(mine);pisteSave();lapBoardSet(j.tempi);
     mine.forEach(pistaPost);lapSend();
     if($('cronoSheet').classList.contains('open'))cronoRender();if(lapOpen&&$('lapSheet').classList.contains('open'))lapRender()}catch(e){}}
 setTimeout(pisteFetch,6000);setInterval(()=>{if(crono||$('cronoSheet').classList.contains('open'))pisteFetch();lapSend()},120000);
@@ -3045,9 +3049,10 @@ $('lapBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a
   if(a==='share'){const my=lapsOf(pid),bo=(lapBoard[pid]||{}),E=Object.entries(bo.day||{}).sort((x,y)=>x[1].ms-y[1].ms),ses=crono&&crono.pid===pid?crono.laps:(my.ses[0]||{laps:[]}).laps,m=['🥇','🥈','🥉'];
     const t=`⏱️ ${p?p.name:'Pista'}\n\n`+(E.length?'Oggi:\n'+E.slice(0,10).map(([n,x],i)=>`${m[i]||(i+1)+'.'} ${n}: ${fmtLap(x.ms)} · max ${x.v} km/h`).join('\n')+'\n\n':'')+(ses.length?`I miei giri: ${ses.map(x=>fmtLap(x.ms)).join(' · ')}\n`:'')+(my.best?`Il mio best: ${fmtLap(my.best)}\n`:'')+`\nTranquilli, è un giro easy 🍺\n${location.origin+location.pathname}`;
     use('lapshare');if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return}
-  if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=lapOk()&&p&&!p.loc?'Sicuro? La tolgo a tutto il gruppo':'Sicuro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='🗑 Togli la pista'},4000);return}
+  if(a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent=lapOk()?'Sicuro? La tolgo a tutto il gruppo':'Sicuro?';setTimeout(()=>{delete b.dataset.sure;b.textContent='🗑 Togli la pista'},4000);return}
     if(crono&&crono.pid===pid)cronoStop(true);piste=piste.filter(x=>x.id!==pid);pisteSave();closeSheet();toast('Pista tolta',1800);
-    if(p&&!p.loc&&lapOk())lapPost({a:'lpdel',id:pid}).catch(()=>{})}};
+    pisteDel[pid]=Date.now();store.set('edt_piste_del',pisteDel);
+    if(lapOk())lapPost({a:'lpdel',id:pid}).catch(()=>{})}};
 setTimeout(()=>{try{cronoDraw()}catch(e){}cronoUI();if(crono){startGPS();toast('⏱️ Cronometro ancora attivo: '+crono.name,2500)}},1500);
 // stato per l'app Android (APK): le dice se c'è qualcosa da tenere vivo a schermo spento
 window.edtStato=()=>({giro:!!rec||!!crono,gruppo:!!sharing,naviga:!!dest,traccia:gpx.some(x=>x.id===active&&x.vis&&x.pts.length>1)});
