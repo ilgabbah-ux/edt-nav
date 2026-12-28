@@ -1193,12 +1193,13 @@ function onPos(p){
   gpsAt=Date.now();const c=p.coords,pt=[c.latitude,c.longitude];
   gdot(c.accuracy<=15?'ok':'weak');
   // alcuni telefoni (e l'APK) non danno velocità e direzione: le ricavo dagli ultimi fix
-  const hasV=c.speed!=null&&!isNaN(c.speed);
+  let hasV=c.speed!=null&&!isNaN(c.speed);
   hist.push({pt,t:p.timestamp,acc:c.accuracy});while(hist.length>6||(hist.length>2&&p.timestamp-hist[0].t>6000))hist.shift();
   let calcV=null,calcH=null;
   for(let i=hist.length-2;i>=0;i--){const h0=hist[i],d=hav(h0.pt,pt),dt=(p.timestamp-h0.t)/1000;
     if(dt>0.5&&d>=Math.max(6,Math.min(25,(c.accuracy||10)*.6))){calcV=d/dt;calcH=bearing(h0.pt,pt);break}
     if(dt>4){calcV=d/dt;break}}
+  if(hasV&&c.speed===0&&calcV>3)hasV=false;                // alcuni telefoni dicono sempre velocità 0 anche mentre ti muovi
   if(hasV&&c.heading!=null&&!isNaN(c.heading)&&c.speed>1.5)heading=c.heading;
   else if(calcH!=null&&(c.accuracy||99)<=30&&(hasV?c.speed:calcV)>1.2)heading=calcH;
   me=pt;lastAcc=c.accuracy;recAutoCheck(c.speed!=null&&c.speed>=0?c.speed*3.6:lastKmh||0);
@@ -2885,6 +2886,29 @@ function gateCross(p,a,b){const A=lxy(p.c,a),B=lxy(p.c,b),u=[Math.sin(rad(p.dir)
   const L=Math.hypot(B[0]-A[0],B[1]-A[1]);if(L>250||(sb-sa)/L<.3)return null;      // salto del GPS o passaggio di traverso
   const f=-sa/(sb-sa),X=[A[0]+f*(B[0]-A[0]),A[1]+f*(B[1]-A[1])];if(Math.abs(X[0]*n[0]+X[1]*n[1])>GATE)return null;
   return a[2]+f*(b[2]-a[2])}
+// v95: come gateCross, ma se il GPS è impreciso e la linea viene mancata vale il punto più vicino al traguardo (entro 30 m, nel senso giusto).
+// Tiene in g.np il punto migliore della passata in corso; g.soft dice che l'ultimo passaggio è di questo tipo.
+const GNEAR=30;
+// quanta pista ho fatto dall'ultimo passaggio: seguo il giro di riferimento a passi di 5 m tenendo il percorso più credibile
+// (nelle piste strette due tratti stanno a pochi metri: il punto più vicino da solo inganna)
+let refC=null,prog=null;
+function lapProg(g,b,mv){const p=piste.find(x=>x.id===g.pid);if(!p||!p.pts||p.pts.length<3)return;
+  if(!refC||refC.p!==p){const T=trackLen(p.pts),st=Math.max(5,T/400),P=[p.pts[0]];let left=st;
+    for(let i=1;i<p.pts.length;i++){const a=p.pts[i-1],c=p.pts[i],w=hav(a,c);let u=left;for(;u<=w;u+=st)P.push([a[0]+u/w*(c[0]-a[0]),a[1]+u/w*(c[1]-a[1])]);left=u-w}
+    refC={p,P,st};prog=null}
+  const {P,st}=refC,n=P.length;if(!prog||prog.t!==g.lapStart){prog={t:g.lapStart,c:new Array(n).fill(1e9),max:0};prog.c[0]=0}
+  const o=prog.c,c=new Array(n),hi=Math.ceil((mv*1.8+10)/st);let best=1e9,at=0;
+  for(let k=0;k<n;k++){let m=1e9;for(let q=Math.max(0,k-hi);q<=Math.min(n-1,k+1);q++){const e=((k-q)*st-mv)/8,v=o[q]+e*e;if(v<m)m=v}
+    const d=Math.min(40,hav(P[k],b))/10;c[k]=m+d*d;if(c[k]<best){best=c[k];at=k}}
+  for(let k=0;k<n;k++)c[k]-=best;prog.c=c;prog.max=Math.max(prog.max,at/(n-1))}
+// il passaggio sulla linea vale come sempre; quello "vicino" solo se ho davvero fatto quasi tutto il giro
+const lapFull=(g,soft)=>soft?(g.npP||0)>=.88:(g.d||0)>=g.len*.4;
+function gatePass(g,a,b){const x=gateCross(g,a,b);if(x!=null){g.np=null;g.gx=x;g.soft=0;return x}
+  const A=lxy(g.c,a),B=lxy(g.c,b),dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy),end=Math.hypot(B[0],B[1]);
+  if(L>1&&L<=250&&(dx*Math.sin(rad(g.dir))+dy*Math.cos(rad(g.dir)))/L>.5){const f=Math.max(0,Math.min(1,-(A[0]*dx+A[1]*dy)/(L*L))),m=Math.hypot(A[0]+f*dx,A[1]+f*dy);
+    if(m<=GNEAR&&(!g.np||m<g.np.m))g.np={m,t:a[2]+f*(b[2]-a[2]),p:prog&&prog.t===g.lapStart?prog.max:0}}
+  if(!g.np||end<60)return null;   // decido solo quando si è allontanato: le curve attorno al traguardo passano vicino prima della linea vera
+  const t=g.np.t;g.npP=g.np.p;g.np=null;if(g.gx&&Math.abs(t-g.gx)<12000)return null;g.gx=t;g.soft=1;return t}
 function pistaGeo(){const f=[];
   piste.forEach(p=>{if(p.pts&&p.pts.length>1)f.push({type:'Feature',properties:{k:'line',on:!!(crono&&crono.pid===p.id)},geometry:{type:'LineString',coordinates:p.pts.map(ll)}});
     f.push({type:'Feature',properties:{k:'gate'},geometry:{type:'LineString',coordinates:gateEnds(p).map(ll)}});
@@ -2907,7 +2931,7 @@ function lapsOf(pid){return lapDb[pid]||(lapDb[pid]={best:null,v:0,n:0,ses:[]})}
 /* --- riquadro in alto col tempo che corre --- */
 function cronoUI(){const b=$('crono');b.hidden=!crono;if(!crono)return;
   const now=Date.now(),L=crono.laps,best=L.length?Math.min(...L.map(x=>x.ms)):null,last=L[L.length-1];
-  $('crN').textContent=crono.lapStart?'GIRO '+(L.length+1)+' · '+crono.name:'Passa sul traguardo · '+crono.name;
+  $('crN').textContent=crono.lapStart?'GIRO '+(L.length+1)+' · '+crono.name:(crono.acc>50?'GPS debole ±'+crono.acc+' m · ':crono.far!=null&&crono.far<1000?'Traguardo a '+Math.round(crono.far)+' m · GPS ±'+crono.acc+' m · ':'Passa sul traguardo · ')+crono.name;
   $('crT').textContent=crono.lapStart?fmtLap(now-(crono.off||0)-crono.lapStart):'0:00.0';
   $('crL').textContent=last?fmtLap(last.ms):'–';$('crB').textContent=best!=null?fmtLap(best):'–';
   const fl=cronoFlash&&now-cronoFlash.at<9000?cronoFlash:null;$('crD').textContent=fl?fl.txt:'';
@@ -2918,22 +2942,24 @@ $('crono').onclick=e=>{if(e.target.closest('#crX')){const x=$('crX');if(!x.datas
 
 /* --- dal GPS: a ogni fix --- */
 function cronoTick(pt,c,ts,kmh){
-  if((c.accuracy||99)>35)return;
+  if(crono){crono.acc=Math.round(c.accuracy||99);crono.far=hav(pt,crono.c)}   // li mostra il riquadro finché il tempo non parte
+  if((c.accuracy||99)>50)return;
   const P=[pt[0],pt[1],ts];
   if(!crono){cronoNear(pt,kmh);return}
   const g=crono;
-  if(g.lastP&&ts>g.lastP[2]&&ts-g.lastP[2]<15000){const x=gateCross(g,g.lastP,P);if(x!=null)lapMark(x)}
-  if(g.lapStart){g.v=Math.max(g.v||0,Math.round(kmh));if(g.lastP)g.d=(g.d||0)+hav(g.lastP,pt)}
+  if(g.lastP&&ts>g.lastP[2]&&ts-g.lastP[2]<15000){const x=gatePass(g,g.lastP,P);if(x!=null)lapMark(x,g.soft)}
+  if(g.lapStart){g.v=Math.max(g.v||0,Math.round(kmh));if(g.lastP){const m=hav(g.lastP,pt);g.d=(g.d||0)+m;lapProg(g,pt,m)}}
   g.lastP=P;g.off=Date.now()-ts;   // l'ora dei fix può scostarsi un po' da quella del telefono
-  if(Date.now()-(g.lapStart||g.start)>3*36e5){nearAsk[g.pid]=Date.now();store.set('edt_crono_ask',nearAsk);cronoStop(true);return}   // tre ore senza passare sul traguardo: spengo e risparmio batteria
+  if(Date.now()-(g.lapStart?g.lapStart+(g.off||0):g.start)>3*36e5){nearAsk[g.pid]=Date.now();store.set('edt_crono_ask',nearAsk);cronoStop(true);return}   // tre ore senza passare sul traguardo: spengo e risparmio batteria
   if(hav(pt,g.c)>3000){if(!g.farAt)g.farAt=Date.now();else if(Date.now()-g.farAt>10*60e3){cronoStop(true);return}}else g.farAt=0;
   if(Date.now()-cronoSaveAt>5000){cronoSaveAt=Date.now();store.set('edt_crono',crono)}}
-function lapMark(t){const g=crono;
-  if(!g.lapStart){g.lapStart=t;g.v=0;g.d=0;buzz(200);say('Via');toast('⏱️ Via! Primo giro',1800);store.set('edt_crono',g);return}
+function lapMark(t,soft){const g=crono;
+  if(!g.lapStart){g.lapStart=t;g.sSoft=soft?1:0;g.v=0;g.d=0;buzz(200);say('Via');toast('⏱️ Via! Primo giro',1800);store.set('edt_crono',g);return}
   const ms=Math.round(t-g.lapStart);
-  if(ms<LAPMIN||(g.d||0)<g.len*.4)return;                         // ripassato sulla linea troppo presto: non è un giro
+  if(ms>=3000&&g.sSoft&&!soft&&!(prog&&prog.t===g.lapStart&&prog.max>=.88)){g.lapStart=t;g.sSoft=0;g.v=0;g.d=0;return}   // ero partito a occhio e adesso passo davvero sulla linea: riparto da qui
+  if(ms<LAPMIN||!lapFull(g,soft))return;                         // ripassato sulla linea troppo presto: non è un giro
   const my=lapsOf(g.pid),sesBest=g.laps.length?Math.min(...g.laps.map(x=>x.ms)):null,pb=my.best;
-  const lap={ms,v:g.v||0,d:Math.round(g.d||0),at:Math.round(t)};g.laps.push(lap);g.lapStart=t;g.v=0;g.d=0;
+  const lap={ms,v:g.v||0,d:Math.round(g.d||0),at:Math.round(t)};g.laps.push(lap);g.lapStart=t;g.sSoft=soft?1:0;g.v=0;g.d=0;
   const isPb=pb==null||ms<pb,isBest=sesBest==null||ms<sesBest;
   my.n++;my.v=Math.max(my.v||0,lap.v);if(isPb)my.best=ms;store.set('edt_laps',lapDb);store.set('edt_crono',g);
   cronoFlash={at:Date.now(),good:isBest,txt:isPb&&pb!=null?'🏆 RECORD '+fmtDelta(ms-pb):sesBest==null?fmtLap(ms):fmtDelta(ms-sesBest)};
