@@ -2332,7 +2332,7 @@ function gpsDone(){const b=gpsBack;gpsBack=null;if(b)showSheet(b);else closeShee
 $('gpsYes').onclick=()=>{store.set('edt_gps_ok',1);gpsDone();startGPS();if(typeof onbPaint==='function'){setTimeout(onbPaint,2500);setTimeout(onbPaint,6000)}};
 $('gpsNo').onclick=()=>{gpsDone();toast('Ok, il GPS resta spento: senza posizione la mappa non ti segue',3200)};
 function askAwake(){if(S.keepAwake!=null)return false;setTimeout(()=>showSheet('awakeSheet'),600);return true}
-function setAwake(v){S.keepAwake=v;saveS();$('sAwake').classList.toggle('on',v);if(v){wake();toast('☀️ Lo schermo resta acceso durante il giro',2200)}else{try{lock&&lock.release()}catch(e){}lock=null;toast('Ok: ricordati di non bloccare il telefono',2600)}if($('readySheet').classList.contains('open'))renderReady()}
+function setAwake(v){S.keepAwake=v;saveS();$('sAwake').classList.toggle('on',v);if(v){unask('crlock');wake();toast('☀️ Lo schermo resta acceso durante il giro',2200)}else{try{lock&&lock.release()}catch(e){}lock=null;toast('Ok: ricordati di non bloccare il telefono',2600)}if($('readySheet').classList.contains('open'))renderReady()}
 $('awakeYes').onclick=()=>{closeSheet();setAwake(true);motionStart()};
 $('awakeNo').onclick=()=>{closeSheet();setAwake(false)};
 $('sAwake').classList.toggle('on',S.keepAwake===true);$('sAwake').onclick=()=>setAwake(S.keepAwake!==true);
