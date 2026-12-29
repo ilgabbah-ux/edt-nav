@@ -573,6 +573,8 @@ body.gloves .alert button{min-height:52px;min-width:64px;font-size:17px}
   <h3>Linea del giro registrato</h3>
   <div class="swatches" id="recSw"></div>
   <div class="row"><div class="t">Spessore</div><input type="range" id="recW" min="2" max="14" step="1"></div>
+  <h3>Enduro Drinking Team</h3>
+  <a class="wide-btn" href="https://endurodrinkingteam.com/shop.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;color:inherit;text-decoration:none">👕 Shop EDT: maglie, felpe e adesivi</a>
   <h3>Qualcosa non va?</h3>
   <button class="wide-btn" id="bugOpen" style="border-color:var(--yellow);color:var(--yellow)">🐞 Segnala un problema al Gabbah</button>
 </section>
@@ -754,7 +756,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v95';
+const APPV='edt-nav-app-v96';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
