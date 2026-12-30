@@ -756,7 +756,7 @@ window._errs=[];window._errN=0;addEventListener('error',e=>{window._errN++;_errs
 addEventListener('unhandledrejection',e=>{_errs.push(new Date().toTimeString().slice(0,8)+' promise: '+String(e.reason&&e.reason.message||e.reason).slice(0,200));_errs=_errs.slice(-30)});
 (async()=>{
 function use(k){try{const u=JSON.parse(localStorage.getItem('edt_use')||'{}');u[k]=(u[k]||0)+1;localStorage.setItem('edt_use',JSON.stringify(u))}catch(e){}}
-const APPV='edt-nav-app-v96';
+const APPV='edt-nav-app-v97';
 /* ---------- utilità ---------- */
 const $=id=>document.getElementById(id);
 const R=6371000, rad=d=>d*Math.PI/180;
@@ -3059,6 +3059,10 @@ function pistaDel(pid){if(crono&&crono.pid===pid)cronoStop(true);
   toast(navigator.onLine?'Pista tolta':'Pista tolta: la tolgo al gruppo appena torna internet',2200);
   if(lapNet())lapPost({a:'lpdel',id:pid}).catch(()=>{})}
 
+// v97: GPX di una pista (anche ricevuta dal gruppo): il tracciato e il traguardo come punto. Quota e ora non ci sono, la pista non le tiene.
+function pistaGpx(p){if(!p.pts||p.pts.length<2){toast('Questa pista non ha il tracciato',2200);return}
+  use('pistagpx');download({name:p.name,pts:p.pts,wpts:[{lat:p.c[0],lon:p.c[1],name:'Traguardo'}]})}
+
 /* --- pannello Tempi sul giro --- */
 function cronoRender(){const B=$('cronoBody');let h='';
   if(crono){const L=crono.laps,best=L.length?Math.min(...L.map(x=>x.ms)):null;
@@ -3066,7 +3070,7 @@ function cronoRender(){const B=$('cronoBody');let h='';
   const sorted=piste.slice().sort((a,b)=>me?hav(me,a.c)-hav(me,b.c):b.t-a.t);
   h+='<h3>Piste</h3>'+(sorted.length?sorted.map(p=>{const my=lapDb[p.id],bo=(lapBoard[p.id]||{}).all||{},top=Object.entries(bo).sort((a,b)=>a[1].ms-b[1].ms)[0];
     return `<div class="item" style="grid-template-columns:12px 1fr"><div class="sw" style="background:#fff"></div><div style="min-width:0"><div class="name">🏁 ${esc(p.name)}</div><div class="meta">${km(p.len)}${me?' · a '+km(hav(me,p.c)):''}${my&&my.best?' · tuo best '+fmtLap(my.best):''}${top?' · record '+esc(top[0])+' '+fmtLap(top[1].ms):''}${p.loc?' · solo sul telefono':''}</div></div>
-      <div class="acts" style="grid-column:2"><button class="mini ${crono&&crono.pid===p.id?'on':''}" data-a="go" data-id="${esc(p.id)}">${crono&&crono.pid===p.id?'In corso':'Parti'}</button><button class="mini" data-a="tempi" data-id="${esc(p.id)}">Tempi</button><button class="mini" data-a="see" data-id="${esc(p.id)}" aria-label="Vedi sulla mappa">👁</button><button class="mini del" data-a="pdel" data-id="${esc(p.id)}" aria-label="Togli la pista" style="margin-left:auto">${delOn('p'+p.id)?(lapNet()?'Tolgo a tutti?':'Sicuro?'):'🗑'}</button></div></div>`}).join(''):'<div class="empty">Ancora nessuna pista.</div>');
+      <div class="acts" style="grid-column:2"><button class="mini ${crono&&crono.pid===p.id?'on':''}" data-a="go" data-id="${esc(p.id)}">${crono&&crono.pid===p.id?'In corso':'Parti'}</button><button class="mini" data-a="tempi" data-id="${esc(p.id)}">Tempi</button><button class="mini" data-a="see" data-id="${esc(p.id)}" aria-label="Vedi sulla mappa">👁</button><button class="mini" data-a="gpx" data-id="${esc(p.id)}" aria-label="Condividi il GPX della pista">GPX</button><button class="mini del" data-a="pdel" data-id="${esc(p.id)}" aria-label="Togli la pista" style="margin-left:auto">${delOn('p'+p.id)?(lapNet()?'Tolgo a tutti?':'Sicuro?'):'🗑'}</button></div></div>`}).join(''):'<div class="empty">Ancora nessuna pista.</div>');
   h+=`<h3>Nuova pista</h3><p class="hint" style="margin-top:0">1. Premi Registra e fai un giro della pista (meglio due, passando sul traguardo).<br>2. Premi STOP, poi scegli qui sotto il giro registrato.<br>3. Tocca sulla mappa il punto di partenza/arrivo e dai un nome.<br>Da lì in poi chiunque nel gruppo arrivi in pista ha i suoi tempi sul giro.</p>`;
   const rs=recs.slice(0,8);
   h+=rs.length?rs.map(r=>`<div class="item"><div class="sw" style="background:${r.color||'var(--yellow)'}"></div><div style="min-width:0"><div class="name">${esc(r.name)}</div><div class="meta">${km(r.dist)} · ${fmtT(r.mt||r.time)}</div></div><div class="acts"><button class="mini" data-a="make" data-r="${esc(r.id)}">🏁 Usa</button><button class="mini del" data-a="rdel" data-r="${esc(r.id)}" aria-label="Cancella il giro">${delOn('r'+r.id)?'Sicuro?':'🗑'}</button></div></div>`).join(''):'<div class="empty">Nessun giro registrato: premi Registra e fai un giro della pista.</div>';
@@ -3078,6 +3082,7 @@ $('cronoBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const
   if(a==='go'&&p){cronoStart(p);return}
   if(a==='tempi'){lapShow(b.dataset.id);return}
   if(a==='see'&&p){closeSheet();setFollow(false);fitPts(p.pts.length?p.pts:[p.c]);return}
+  if(a==='gpx'&&p){pistaGpx(p);return}
   if(a==='pdel'){if(delTap('p'+b.dataset.id,cronoRender)){pistaDel(b.dataset.id);cronoRender()}return}
   if(a==='rdel'){if(delTap('r'+b.dataset.r,cronoRender)){recs=recs.filter(x=>String(x.id)!==b.dataset.r);store.set('edt_recs',recs);renderLists();cronoRender();toast('Giro cancellato',1800)}return}
   if(a==='make'){const r=recs.find(x=>String(x.id)===b.dataset.r);if(r)cronoMake(r)}};
@@ -3096,6 +3101,7 @@ function lapRender(){const pid=lapOpen,p=piste.find(x=>x.id===pid)||(crono&&cron
   else h+='<div class="empty" style="margin-top:8px">Nessun giro ancora: premi Parti e passa sul traguardo.</div>';
   if(lapNet()&&lapSrv!==false){h+='<h3>Oggi nel gruppo</h3>'+rankRows(bo.day,crew.name)+'<h3>Record di sempre</h3>'+rankRows(bo.all,crew.name)}
   h+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">${crono&&crono.pid===pid?'<button class="wide-btn" data-a="stop" style="margin:0;border-color:var(--red);color:#ff8a80">■ Ferma</button>':'<button class="wide-btn go" data-a="go" style="margin:0">⏱️ Parti</button>'}<button class="wide-btn" data-a="share" style="margin:0">📲 Manda i tempi</button></div>
+    ${p.pts?'<button class="wide-btn" data-a="gpx" style="margin-top:8px">📤 Condividi GPX</button>':''}
     <button class="wide-btn" data-a="del" style="margin-top:8px">${delOn('p'+pid)?(lapNet()?'Sicuro? La tolgo a tutto il gruppo':'Sicuro?'):'🗑 Togli la pista'}</button>`;
   B.innerHTML=h}
 $('lapBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,pid=lapOpen,p=piste.find(x=>x.id===pid);
@@ -3104,6 +3110,7 @@ $('lapBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a
   if(a==='share'){const my=lapsOf(pid),bo=(lapBoard[pid]||{}),E=Object.entries(bo.day||{}).sort((x,y)=>x[1].ms-y[1].ms),ses=crono&&crono.pid===pid?crono.laps:(my.ses[0]||{laps:[]}).laps,m=['🥇','🥈','🥉'];
     const t=`⏱️ ${p?p.name:'Pista'}\n\n`+(E.length?'Oggi:\n'+E.slice(0,10).map(([n,x],i)=>`${m[i]||(i+1)+'.'} ${n}: ${fmtLap(x.ms)} · max ${x.v} km/h`).join('\n')+'\n\n':'')+(ses.length?`I miei giri: ${ses.map(x=>fmtLap(x.ms)).join(' · ')}\n`:'')+(my.best?`Il mio best: ${fmtLap(my.best)}\n`:'')+`\nTranquilli, è un giro easy 🍺\n${location.origin+location.pathname}`;
     use('lapshare');if(navigator.share){navigator.share({text:t}).catch(()=>{});return}window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return}
+  if(a==='gpx'&&p){pistaGpx(p);return}
   if(a==='del'&&delTap('p'+pid,lapRender)){pistaDel(pid);cronoRender();showSheet('cronoSheet')}};
 setTimeout(()=>{try{cronoDraw()}catch(e){}cronoUI();if(crono){startGPS();wake();toast('⏱️ Cronometro ancora attivo: '+crono.name,2500)}},1500);
 // stato per l'app Android (APK): le dice se c'è qualcosa da tenere vivo a schermo spento
