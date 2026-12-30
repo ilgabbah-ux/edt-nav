@@ -116,8 +116,31 @@
       report();
       try { document.dispatchEvent(new Event('visibilitychange')); } catch (e) {}
     },
+    tracce: function () { apriTracce(); },
     state: function () { return { hidden: hidden, watchers: watchers.size, native: nid, busy: busy(), idleStop: idleStop, last: last && last.timestamp }; }
   };
+
+  /* ---------- tracce GPX aperte da WhatsApp, Drive, File ecc.: le passo al campo file dell'app (#fileIn), come se le avessi scelte da li' ---------- */
+  var attesa = null;
+  function apriTracce() {
+    if (attesa) return;
+    var giri = 0;
+    attesa = setInterval(function () {
+      var f = document.getElementById('fileIn');
+      if (!f || typeof f.onchange !== 'function') { if (++giri > 240) { clearInterval(attesa); attesa = null; } return; }
+      clearInterval(attesa);
+      setTimeout(function () {
+        attesa = null;
+        try {
+          var l = JSON.parse(shell().prendiTracce() || '[]'); if (!l.length) return;
+          var dt = new DataTransfer();
+          l.forEach(function (t) { dt.items.add(new File([t.testo], t.nome, { type: 'application/gpx+xml' })); });
+          f.files = dt.files; f.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch (e) {}
+      }, 1500);
+    }, 250);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apriTracce); else apriTracce();
 
   /* ---------- schermo acceso ---------- */
   try {

@@ -7,13 +7,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.PowerManager;
+import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import android.widget.Toast;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
@@ -54,6 +58,70 @@ public class MainActivity extends BridgeActivity {
             }
         }
         super.load();
+    }
+
+    // ---- tracce GPX aperte o condivise da altre app ----
+    private static final int MAX_FILE = 20 * 1024 * 1024;
+    private final ArrayList<JSONObject> tracce = new ArrayList<>();
+
+    @Override
+    public void onCreate(Bundle stato) {
+        super.onCreate(stato);
+        // dopo una rotazione o dalle app recenti l'intent e' quello vecchio: la traccia e' gia' stata caricata
+        if (stato == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) riceviTracce(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        riceviTracce(i);
+    }
+
+    private void riceviTracce(Intent i) {
+        if (i == null) return;
+        final ArrayList<Uri> uri = new ArrayList<>();
+        String a = i.getAction();
+        try {
+            if (Intent.ACTION_VIEW.equals(a)) uri.add(i.getData());
+            else if (Intent.ACTION_SEND.equals(a)) uri.add(i.getParcelableExtra(Intent.EXTRA_STREAM));
+            else if (Intent.ACTION_SEND_MULTIPLE.equals(a)) {
+                ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (l != null) uri.addAll(l);
+            }
+        } catch (Exception ignored) {}
+        if (uri.isEmpty()) return;
+        new Thread(() -> {
+            boolean ok = false;
+            for (Uri u : uri) {
+                // solo file dati da altre app, mai quelli interni di EDT Nav
+                if (u == null || !"content".equals(u.getScheme()) || (getPackageName() + ".fileprovider").equals(u.getAuthority())) continue;
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        if (out.size() > MAX_FILE) throw new java.io.IOException("troppo grande");
+                    }
+                    String testo = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                    if (!testo.contains("<gpx")) continue;
+                    synchronized (tracce) { tracce.add(new JSONObject().put("nome", nomeFile(u)).put("testo", testo)); }
+                    ok = true;
+                } catch (Exception ignored) {}
+            }
+            final boolean trovata = ok;
+            runOnUiThread(() -> {
+                if (trovata) js("window.__edtShell&&__edtShell.tracce&&__edtShell.tracce()");
+                else Toast.makeText(this, "Questo file non è una traccia GPX", Toast.LENGTH_LONG).show();
+            });
+        }).start();
+    }
+
+    private String nomeFile(Uri u) {
+        try (Cursor c = getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) {}
+        return "Traccia.gpx";
     }
 
     private String readAsset(String name) {
@@ -150,6 +218,14 @@ public class MainActivity extends BridgeActivity {
                     else askBatteryOnce();
                 }
             });
+        }
+
+        /** Tracce GPX in attesa: le consegna una volta sola. */
+        @JavascriptInterface
+        public String prendiTracce() {
+            JSONArray l = new JSONArray();
+            synchronized (tracce) { for (JSONObject t : tracce) l.put(t); tracce.clear(); }
+            return l.toString();
         }
 
         /** Promemoria dei giri programmati (vedi Promemoria.java). */
